@@ -371,6 +371,12 @@ export interface GetFileMetadataParams {
   repository?: string;
 }
 
+export interface GetLatestBackupManifestParams {
+  branch?: string;
+  folderPath?: string;
+  repository?: string;
+}
+
 export interface GetOrganizationParams {
   /**
    * Tên / mã organization cần tìm
@@ -1409,20 +1415,73 @@ export interface Paging {
   maxPage?: number;
 }
 
+export interface PostgresBackupChunkInfo {
+  sha256?: string;
+  fileName?: string;
+  /** @format int32 */
+  index?: number;
+  /** @format int64 */
+  sizeBytes?: number;
+}
+
+export interface PostgresBackupManifest {
+  sha256?: string;
+  /** @format int64 */
+  chunkSizeBytes?: number;
+  /** @format date-time */
+  createdAt?: string;
+  engine?: string;
+  fileName?: string;
+  parts?: PostgresBackupChunkInfo[];
+  schemas?: string[];
+  /** @format int32 */
+  totalParts?: number;
+  /** @format int64 */
+  totalSizeBytes?: number;
+  /** @format int32 */
+  version?: number;
+}
+
 export interface PostgresBackupResult {
-  branch?: string;
+  sha256?: string;
   commitSha?: string;
   /** @format date-time */
   completedAt?: string;
   engine?: string;
-  fileDownloadUrl?: string;
   fileName?: string;
   /** @format int64 */
   fileSizeBytes?: number;
+  manifestDownloadUrl?: string;
+  manifestPath?: string;
   message?: string;
   repository?: string;
   schemas?: string[];
   success?: boolean;
+  /** @format int32 */
+  totalParts?: number;
+}
+
+export interface PostgresRestoreRequest {
+  branch?: string;
+  folderPath?: string;
+  repository?: string;
+  verifyChecksum?: boolean;
+}
+
+export interface PostgresRestoreResult {
+  sha256?: string;
+  branch?: string;
+  /** @format date-time */
+  completedAt?: string;
+  engine?: string;
+  fileName?: string;
+  message?: string;
+  repository?: string;
+  /** @format int64 */
+  restoredSizeBytes?: number;
+  success?: boolean;
+  /** @format int32 */
+  totalParts?: number;
 }
 
 export interface Proxy1Params {

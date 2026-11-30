@@ -40,6 +40,7 @@ import {
   GetAllTokensParams,
   GetCommitsSummaryParams,
   GetFileMetadataParams,
+  GetLatestBackupManifestParams,
   GetOrganizationParams,
   GetRepositoriesByOrgParams,
   GetServiceRolesCatalogParams,
@@ -79,7 +80,10 @@ import {
   OrganizationEntity,
   PageVideoSexRemoteGitlabServiceModel,
   PageVideoUrlDecodeWithIdModel,
+  PostgresBackupManifest,
   PostgresBackupResult,
+  PostgresRestoreRequest,
+  PostgresRestoreResult,
   PullOrgRepoDomainsParams,
   PullRepoDomainParams,
   RegisterRequest,
@@ -639,6 +643,24 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
+   * @description Trả về nội dung pg_backup_last.sql.gz.manifest.json gồm tổng dung lượng, số part, SHA-256 và danh sách chunk.
+   *
+   * @tags postgres-backup
+   * @name GetLatestBackupManifest
+   * @summary Xem thông tin manifest bản backup PostgreSQL mới nhất trên GitHub
+   * @request GET:/v1/github/backup/postgres/manifest
+   */
+  getLatestBackupManifest = (
+    query: GetLatestBackupManifestParams = {},
+    params: RequestParams = {},
+  ) =>
+    this.http.request<PostgresBackupManifest, any>({
+      path: `/v1/github/backup/postgres/manifest`,
+      method: "GET",
+      query: query,
+      ...params,
+    });
+  /**
    * @description Truy vấn thông tin chi tiết của organization theo tên org (mã định danh) từ OrganizationRepo.
    *
    * @tags github-upload
@@ -956,6 +978,25 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
+   * @description Tải toàn bộ các phần chunk (hoặc file đơn cũ pg_backup_last.sql.gz), kiểm tra checksum SHA-256, ghép lại và phục hồi vào PostgreSQL.
+   *
+   * @tags postgres-backup
+   * @name RestoreFromBackup
+   * @summary Phục hồi PostgreSQL từ bản backup mới nhất trên GitHub
+   * @request POST:/v1/github/backup/postgres/restore
+   */
+  restoreFromBackup = (
+    data: PostgresRestoreRequest,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<PostgresRestoreResult, any>({
+      path: `/v1/github/backup/postgres/restore`,
+      method: "POST",
+      body: data,
+      type: ContentType.Json,
+      ...params,
+    });
+  /**
    * @description Lưu một bản ghi `video_url` vào bảng `video_sex_remote_gitlab_db_video_url`.
    *
    * @tags X-video manage
@@ -1011,11 +1052,11 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
-   * @description Tạo bản sao lưu gộp tất cả schema của PostgreSQL (.sql.gz) và upload trực tiếp lên repository GitHub đã cấu hình.
+   * @description Tạo bản sao lưu gộp các schema PostgreSQL thành pg_backup_last.sql.gz, tự động chia nhỏ thành nhiều part kèm manifest.json và upload nguyên tử (1 commit) lên GitHub.
    *
    * @tags postgres-backup
    * @name TriggerBackupNow
-   * @summary Kích hoạt sao lưu toàn bộ PostgreSQL và upload lên GitHub
+   * @summary Kích hoạt sao lưu PostgreSQL (pg_backup_last.sql.gz) chia nhỏ theo chunk lên GitHub
    * @request POST:/v1/github/backup/postgres
    */
   triggerBackupNow = (params: RequestParams = {}) =>
