@@ -1,10 +1,11 @@
 import type { LucideIcon } from 'lucide-react';
-import { Film, GitFork, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
+import { Database, Film, GitFork, ShieldCheck, SlidersHorizontal, Users } from 'lucide-react';
 
 export type AdminModuleId =
   | 'accounts'
   | 'roles'
   | 'github-upload'
+  | 'postgres-backup'
   | 'videos-manage'
   | 'connection-settings';
 
@@ -60,8 +61,18 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     label: 'GitHub Upload',
     breadcrumb: 'Hệ sinh thái / GitHub Upload',
     description:
-      'Quản lý kho lưu trữ GitHub, tải tệp lên CDN, cấu hình tên miền gốc và token truy cập.',
+      'Quản lý kho lưu trữ GitHub, thành viên Organization, tải tệp lên CDN, tên miền gốc và token truy cập.',
     icon: GitFork,
+    status: 'active',
+  },
+  {
+    id: 'postgres-backup',
+    group: 'ecosystem',
+    label: 'Sao lưu PostgreSQL',
+    breadcrumb: 'Hệ sinh thái / Sao lưu & Phục hồi PostgreSQL',
+    description:
+      'Xem manifest bản sao lưu chia nhỏ theo chunk trên GitHub, kích hoạt sao lưu mới và phục hồi cơ sở dữ liệu.',
+    icon: Database,
     status: 'active',
   },
   {

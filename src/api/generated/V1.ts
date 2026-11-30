@@ -60,6 +60,8 @@ import {
   GitHubOrgInvitationActionResponse,
   GitHubOrgInvitationResponse,
   GitHubOrgInviteMemberResponse,
+  GitHubOrgOwnersSyncResponse,
+  GitHubOrgRemoveMemberResponse,
   GitHubPullRepoDomainResponse,
   GitHubRepoCommitSummaryResponse,
   GitHubRepoDefaultConfigRequest,
@@ -73,6 +75,7 @@ import {
   GitHubTokenUpdateRequest,
   GitHubUploadResponse,
   ImportSelectedOrganizationsParams,
+  InviteMemberParams,
   InviteMemberToOrgParams,
   ListOrgInvitationsParams,
   LoginRequest,
@@ -84,9 +87,11 @@ import {
   PostgresBackupResult,
   PostgresRestoreRequest,
   PostgresRestoreResult,
+  PullOrgAccountsParams,
   PullOrgRepoDomainsParams,
   PullRepoDomainParams,
   RegisterRequest,
+  RemoveMemberParams,
   RemoveServiceRoleParams,
   RepositoryEntity,
   RespondToOrgInvitationParams,
@@ -141,11 +146,11 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
-   * @description Dùng sau khi kiểm tra thấy token đích chưa có quyền vào organization: hệ thống tự động tìm một token active khác đang là admin của organization đó, gửi lời mời với quyền member cho user đích, rồi dùng token đích đồng ý lời mời ngay lập tức. Yêu cầu quyền SUPER_ADMIN.
+   * @description Dùng sau khi kiểm tra thấy token đích chưa có quyền vào organization: hệ thống đọc owner_account_usernames của organization để lấy các account có role=admin, tìm token active tương ứng trong github_upload.tokens để gửi lời mời quyền member cho user đích, rồi dùng token đích đồng ý lời mời ngay lập tức. Yêu cầu quyền SUPER_ADMIN.
    *
    * @tags github-upload
    * @name AutoJoinOrganization
-   * @summary Tự động tìm token quản trị org, mời user vào org (member) và đồng ý luôn
+   * @summary Tự động tìm token admin của org, mời user vào org (member) và đồng ý luôn
    * @request POST:/v1/github/tokens/{id}/organizations/{org}/auto-join
    * @secure
    */
@@ -814,6 +819,28 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
+   * @description Đọc danh sách owner_account_usernames của organization, lọc các account có role=admin, tìm token active tương ứng trong bảng github_upload.tokens để mời user (truyền username hoặc targetTokenId) với quyền member. Yêu cầu quyền SUPER_ADMIN.
+   *
+   * @tags github-upload
+   * @name InviteMember
+   * @summary Mời thành viên vào Organization bằng token của account admin
+   * @request POST:/v1/github/orgs/{org}/members/invite
+   * @secure
+   */
+  inviteMember = (
+    { org }: InviteMemberParams,
+    data: GitHubInviteOrgMemberRequest,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<GitHubOrgInviteMemberResponse, any>({
+      path: `/v1/github/orgs/${org}/members/invite`,
+      method: "POST",
+      body: data,
+      secure: true,
+      type: ContentType.Json,
+      ...params,
+    });
+  /**
    * @description Dùng token quản trị org (theo ID) gọi GitHub API PUT /orgs/{org}/memberships/{username} với role=member để gửi lời mời cho user (truyền username hoặc targetTokenId). Yêu cầu quyền SUPER_ADMIN.
    *
    * @tags github-upload
@@ -887,6 +914,42 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
+   * @description Pull danh sách thành viên (accountUsername và role) từ GitHub cho tất cả organization trong bảng github_upload.organizations. Yêu cầu quyền SUPER_ADMIN.
+   *
+   * @tags github-upload
+   * @name PullAllOrgAccounts
+   * @summary Pull danh sách account và role từ GitHub cho toàn bộ Organizations
+   * @request POST:/v1/github/orgs/owners/pull
+   * @secure
+   */
+  pullAllOrgAccounts = (params: RequestParams = {}) =>
+    this.http.request<GitHubOrgOwnersSyncResponse[], any>({
+      path: `/v1/github/orgs/owners/pull`,
+      method: "POST",
+      secure: true,
+      ...params,
+    });
+  /**
+   * @description Pull danh sách thành viên (accountUsername và role: admin/member) của organization từ GitHub API và lưu vào cột owner_account_usernames của bảng github_upload.organizations. Yêu cầu quyền SUPER_ADMIN.
+   *
+   * @tags github-upload
+   * @name PullOrgAccounts
+   * @summary Pull danh sách account và role của Organization từ GitHub
+   * @request POST:/v1/github/orgs/{org}/owners/pull
+   * @secure
+   */
+  pullOrgAccounts = (
+    { org, ...query }: PullOrgAccountsParams,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<GitHubOrgOwnersSyncResponse, any>({
+      path: `/v1/github/orgs/${org}/owners/pull`,
+      method: "POST",
+      query: query,
+      secure: true,
+      ...params,
+    });
+  /**
    * @description Duyệt toàn bộ repository thuộc Organization trong database, đọc domain đang cấu hình trên GitHub (GitHub Pages / file CNAME) và đồng bộ lại vào database nếu có sự khác biệt.
    *
    * @tags github-upload
@@ -934,6 +997,25 @@ export class V1<SecurityDataType = unknown> {
       method: "POST",
       body: data,
       type: ContentType.Json,
+      ...params,
+    });
+  /**
+   * @description Đọc danh sách owner_account_usernames của organization, lọc các account có role=admin, tìm token active tương ứng trong bảng github_upload.tokens để xoá thành viên hoặc hủy lời mời đang chờ qua DELETE /orgs/{org}/memberships/{username}. Yêu cầu quyền SUPER_ADMIN.
+   *
+   * @tags github-upload
+   * @name RemoveMember
+   * @summary Xoá thành viên khỏi Organization bằng token của account admin
+   * @request DELETE:/v1/github/orgs/{org}/members/{username}
+   * @secure
+   */
+  removeMember = (
+    { org, username }: RemoveMemberParams,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<GitHubOrgRemoveMemberResponse, any>({
+      path: `/v1/github/orgs/${org}/members/${username}`,
+      method: "DELETE",
+      secure: true,
       ...params,
     });
   /**

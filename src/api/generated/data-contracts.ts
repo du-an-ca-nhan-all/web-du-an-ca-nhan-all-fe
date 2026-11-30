@@ -902,6 +902,35 @@ export interface GitHubOrgInviteMemberResponse {
   username?: string;
 }
 
+export interface GitHubOrgOwnersSyncResponse {
+  /**
+   * Số lượng token active đã được kiểm tra hoặc sử dụng để pull
+   * @format int32
+   */
+  checkedTokensCount?: number;
+  /** Thông báo kết quả pull từ GitHub */
+  message?: string;
+  /** Tên (slug/login) của GitHub organization */
+  org?: string;
+  /** Danh sách account và role (admin/member) được pull từ GitHub vào cột owner_account_usernames */
+  ownerAccountUsernames?: OrganizationAccountRole[];
+  /** Nguồn GitHub API đã dùng để pull (GITHUB_ORG_MEMBERS_API hoặc GITHUB_TOKEN_MEMBERSHIPS_API) */
+  source?: string;
+}
+
+export interface GitHubOrgRemoveMemberResponse {
+  /** Thông báo kết quả */
+  message?: string;
+  /** Tên (slug/login) của GitHub organization */
+  org?: string;
+  /** ID của owner token đã dùng để thực hiện thao tác xoá */
+  performedByTokenId?: string;
+  /** GitHub account_username của owner token đã dùng để thực hiện thao tác xoá */
+  performedByUsername?: string;
+  /** GitHub username đã bị xoá khỏi organization hoặc hủy lời mời */
+  username?: string;
+}
+
 export interface GitHubPullRepoDomainResponse {
   /**
    * Domain hiện tại trong database sau khi pull
@@ -1274,6 +1303,14 @@ export interface ImportedOrganizationItem {
   org?: string;
 }
 
+export interface InviteMemberParams {
+  /**
+   * Tên (slug/login) của GitHub organization
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org: string;
+}
+
 export interface InviteMemberToOrgParams {
   /** ID ngẫu nhiên (UUID) của token có quyền quản trị organization */
   id: string;
@@ -1347,12 +1384,19 @@ export interface NewVideoParams {
   requireVideoType?: string;
 }
 
+export interface OrganizationAccountRole {
+  accountUsername?: string;
+  admin?: boolean;
+  role?: string;
+}
+
 export interface OrganizationEntity {
   /** @format date-time */
   createdAt?: string;
   description?: string;
   name?: string;
   org?: string;
+  ownerAccountUsernames?: OrganizationAccountRole[];
 }
 
 export interface PageResponseBEListVideoDto {
@@ -1540,6 +1584,16 @@ export interface ProxyParams {
 /** @format byte */
 export type ProxyPayload = Blob;
 
+export interface PullOrgAccountsParams {
+  /**
+   * Tên (slug/login) của GitHub organization
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org: string;
+  /** ID của token dùng để pull từ GitHub (tùy chọn; bỏ trống sẽ tự chọn token active) */
+  tokenId?: string;
+}
+
 export interface PullOrgRepoDomainsParams {
   /**
    * Tên organization cần đồng bộ domain
@@ -1592,6 +1646,16 @@ export interface RegisterRequest {
    * @maxLength 50
    * @example "nguyen_van_a"
    */
+  username: string;
+}
+
+export interface RemoveMemberParams {
+  /**
+   * Tên (slug/login) của GitHub organization
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org: string;
+  /** GitHub username cần xoá khỏi organization */
   username: string;
 }
 

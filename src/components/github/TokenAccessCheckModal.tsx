@@ -148,6 +148,9 @@ export function TokenAccessCheckModal({
       .map((o) => ({
         org: (o.org || '').trim(),
         name: o.name?.trim() || '',
+        adminCount: (o.ownerAccountUsernames ?? []).filter(
+          (m) => Boolean(m.admin) || (m.role || '').toLowerCase() === 'admin'
+        ).length,
       }))
       .filter((o) => o.org.length > 0);
   }, [organizations]);
@@ -795,7 +798,7 @@ export function TokenAccessCheckModal({
                     type="button"
                     disabled={isRunning}
                     onClick={() => void handleGrantMissingOrgs()}
-                    title="Tự động tìm token quản trị của từng org, mời vào org (member) và đồng ý luôn"
+                    title="Tự động đọc admin từ owner_account_usernames của từng org, tìm token active tương ứng, mời vào org (member) và đồng ý luôn"
                     className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-medium text-white disabled:opacity-50 transition-colors whitespace-nowrap"
                   >
                     <UserPlus className="h-3.5 w-3.5" />
@@ -1064,15 +1067,25 @@ export function TokenAccessCheckModal({
                           }`}
                         >
                           <td className="py-2.5 pl-4 pr-3 font-mono font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
-                            <a
-                              href={`https://github.com/${encodeURIComponent(item.org)}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400"
-                            >
-                              {item.org}
-                              <ExternalLink className="h-3 w-3 text-slate-400" />
-                            </a>
+                            <div className="flex items-center gap-2">
+                              <a
+                                href={`https://github.com/${encodeURIComponent(item.org)}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 hover:text-blue-600 dark:hover:text-blue-400"
+                              >
+                                {item.org}
+                                <ExternalLink className="h-3 w-3 text-slate-400" />
+                              </a>
+                              {item.adminCount === 0 && (
+                                <span
+                                  title="Chưa đồng bộ admin trong owner_account_usernames. Hãy vào tab Organizations để Pull thành viên trước khi Cấp quyền tự động."
+                                  className="rounded bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 px-1.5 py-0.5 font-sans text-[10px] font-medium text-amber-700 dark:text-amber-300"
+                                >
+                                  Chưa pull admin
+                                </span>
+                              )}
+                            </div>
                           </td>
                           <td className="py-2.5 px-3 whitespace-nowrap">
                             {isRowGranting ? (
@@ -1115,7 +1128,7 @@ export function TokenAccessCheckModal({
                                   type="button"
                                   disabled={isRunning}
                                   onClick={() => void grantSingleOrg(item.org)}
-                                  title="Tự động tìm token quản trị của org, gửi lời mời member và đồng ý luôn"
+                                  title="Tự động đọc admin từ owner_account_usernames của org, tìm token active tương ứng, gửi lời mời member và đồng ý luôn"
                                   className="cursor-pointer inline-flex items-center gap-1 rounded-md border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 disabled:opacity-50 transition-colors"
                                 >
                                   {isRowGranting ? (

@@ -30,6 +30,8 @@ import {
   GitHubOrgInvitationActionResponse,
   GitHubOrgInvitationResponse,
   GitHubOrgInviteMemberResponse,
+  GitHubOrgOwnersSyncResponse,
+  GitHubOrgRemoveMemberResponse,
   GitHubPullRepoDomainResponse,
   GitHubRepoCommitSummaryResponse,
   GitHubRepoDefaultConfigRequest,
@@ -92,10 +94,10 @@ export namespace V1 {
   }
 
   /**
-   * @description Dùng sau khi kiểm tra thấy token đích chưa có quyền vào organization: hệ thống tự động tìm một token active khác đang là admin của organization đó, gửi lời mời với quyền member cho user đích, rồi dùng token đích đồng ý lời mời ngay lập tức. Yêu cầu quyền SUPER_ADMIN.
+   * @description Dùng sau khi kiểm tra thấy token đích chưa có quyền vào organization: hệ thống đọc owner_account_usernames của organization để lấy các account có role=admin, tìm token active tương ứng trong github_upload.tokens để gửi lời mời quyền member cho user đích, rồi dùng token đích đồng ý lời mời ngay lập tức. Yêu cầu quyền SUPER_ADMIN.
    * @tags github-upload
    * @name AutoJoinOrganization
-   * @summary Tự động tìm token quản trị org, mời user vào org (member) và đồng ý luôn
+   * @summary Tự động tìm token admin của org, mời user vào org (member) và đồng ý luôn
    * @request POST:/v1/github/tokens/{id}/organizations/{org}/auto-join
    * @secure
    */
@@ -903,6 +905,28 @@ export namespace V1 {
   }
 
   /**
+   * @description Đọc danh sách owner_account_usernames của organization, lọc các account có role=admin, tìm token active tương ứng trong bảng github_upload.tokens để mời user (truyền username hoặc targetTokenId) với quyền member. Yêu cầu quyền SUPER_ADMIN.
+   * @tags github-upload
+   * @name InviteMember
+   * @summary Mời thành viên vào Organization bằng token của account admin
+   * @request POST:/v1/github/orgs/{org}/members/invite
+   * @secure
+   */
+  export namespace InviteMember {
+    export type RequestParams = {
+      /**
+       * Tên (slug/login) của GitHub organization
+       * @example "ABaiSt3LG9ALGNJD"
+       */
+      org: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = GitHubInviteOrgMemberRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubOrgInviteMemberResponse;
+  }
+
+  /**
    * @description Dùng token quản trị org (theo ID) gọi GitHub API PUT /orgs/{org}/memberships/{username} với role=member để gửi lời mời cho user (truyền username hoặc targetTokenId). Yêu cầu quyền SUPER_ADMIN.
    * @tags github-upload
    * @name InviteMemberToOrg
@@ -992,6 +1016,47 @@ export namespace V1 {
   }
 
   /**
+   * @description Pull danh sách thành viên (accountUsername và role) từ GitHub cho tất cả organization trong bảng github_upload.organizations. Yêu cầu quyền SUPER_ADMIN.
+   * @tags github-upload
+   * @name PullAllOrgAccounts
+   * @summary Pull danh sách account và role từ GitHub cho toàn bộ Organizations
+   * @request POST:/v1/github/orgs/owners/pull
+   * @secure
+   */
+  export namespace PullAllOrgAccounts {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubOrgOwnersSyncResponse[];
+  }
+
+  /**
+   * @description Pull danh sách thành viên (accountUsername và role: admin/member) của organization từ GitHub API và lưu vào cột owner_account_usernames của bảng github_upload.organizations. Yêu cầu quyền SUPER_ADMIN.
+   * @tags github-upload
+   * @name PullOrgAccounts
+   * @summary Pull danh sách account và role của Organization từ GitHub
+   * @request POST:/v1/github/orgs/{org}/owners/pull
+   * @secure
+   */
+  export namespace PullOrgAccounts {
+    export type RequestParams = {
+      /**
+       * Tên (slug/login) của GitHub organization
+       * @example "ABaiSt3LG9ALGNJD"
+       */
+      org: string;
+    };
+    export type RequestQuery = {
+      /** ID của token dùng để pull từ GitHub (tùy chọn; bỏ trống sẽ tự chọn token active) */
+      tokenId?: string;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubOrgOwnersSyncResponse;
+  }
+
+  /**
    * @description Duyệt toàn bộ repository thuộc Organization trong database, đọc domain đang cấu hình trên GitHub (GitHub Pages / file CNAME) và đồng bộ lại vào database nếu có sự khác biệt.
    * @tags github-upload
    * @name PullOrgRepoDomains
@@ -1051,6 +1116,30 @@ export namespace V1 {
     export type RequestBody = RegisterRequest;
     export type RequestHeaders = {};
     export type ResponseBody = AuthResponse;
+  }
+
+  /**
+   * @description Đọc danh sách owner_account_usernames của organization, lọc các account có role=admin, tìm token active tương ứng trong bảng github_upload.tokens để xoá thành viên hoặc hủy lời mời đang chờ qua DELETE /orgs/{org}/memberships/{username}. Yêu cầu quyền SUPER_ADMIN.
+   * @tags github-upload
+   * @name RemoveMember
+   * @summary Xoá thành viên khỏi Organization bằng token của account admin
+   * @request DELETE:/v1/github/orgs/{org}/members/{username}
+   * @secure
+   */
+  export namespace RemoveMember {
+    export type RequestParams = {
+      /**
+       * Tên (slug/login) của GitHub organization
+       * @example "ABaiSt3LG9ALGNJD"
+       */
+      org: string;
+      /** GitHub username cần xoá khỏi organization */
+      username: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubOrgRemoveMemberResponse;
   }
 
   /**

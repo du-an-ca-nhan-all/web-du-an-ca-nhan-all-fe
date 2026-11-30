@@ -28,6 +28,7 @@ import { ConnectionSettingsView } from './ConnectionSettingsView';
 import { CreateAccountModal } from './CreateAccountModal';
 import { GitHubUploadView } from './GitHubUploadView';
 import { PlannedModuleView } from './PlannedModuleView';
+import { PostgresBackupView } from './PostgresBackupView';
 import { RolesCatalogView } from './RolesCatalogView';
 
 export function AdminShell() {
@@ -376,6 +377,10 @@ export function AdminShell() {
 
             {activeModuleId === 'github-upload' && (
               <GitHubUploadView onAuthFailure={handleAuthFailure} />
+            )}
+
+            {activeModuleId === 'postgres-backup' && (
+              <PostgresBackupView onAuthFailure={handleAuthFailure} />
             )}
 
             {activeModuleId === 'connection-settings' && <ConnectionSettingsView />}

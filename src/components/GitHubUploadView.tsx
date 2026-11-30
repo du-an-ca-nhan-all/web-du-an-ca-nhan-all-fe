@@ -21,6 +21,7 @@ import { useToast } from '../context/ToastContext';
 import { BatchDefaultConfigModal } from './github/BatchDefaultConfigModal';
 import { DefaultConfigModal, type DefaultConfigTarget } from './github/DefaultConfigModal';
 import { ForkRepoModal } from './github/ForkRepoModal';
+import { OrganizationsPanel } from './github/OrganizationsPanel';
 import { RepositoriesPanel } from './github/RepositoriesPanel';
 import { RootDomainsPanel } from './github/RootDomainsPanel';
 import { TokensPanel } from './github/TokensPanel';
@@ -30,7 +31,7 @@ interface GitHubUploadViewProps {
   onAuthFailure: (message: string) => void;
 }
 
-type GitHubSubTab = 'repositories' | 'upload' | 'root-domains' | 'tokens';
+type GitHubSubTab = 'repositories' | 'organizations' | 'upload' | 'root-domains' | 'tokens';
 
 export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
   const { serverConfig } = useAuth();
@@ -397,6 +398,11 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
 
   const noDomainCount = repos.filter((r) => !r.domain?.trim()).length;
   const activeTokenCount = tokens.filter((t) => t.isActive).length;
+  const orgsWithAdminCount = organizations.filter((o) =>
+    (o.ownerAccountUsernames ?? []).some(
+      (m) => Boolean(m.admin) || (m.role || '').toLowerCase() === 'admin'
+    )
+  ).length;
   const defaultOrg = selectedOrgFilter || organizations[0]?.org || '';
 
   return (
@@ -435,8 +441,12 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
 
         <button
           type="button"
-          onClick={() => setActiveTab('repositories')}
-          className="cursor-pointer text-left rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] hover:border-slate-300 dark:hover:border-slate-700 p-3.5 transition-all duration-150"
+          onClick={() => setActiveTab('organizations')}
+          className={`cursor-pointer text-left rounded-xl border p-3.5 transition-all duration-150 ${
+            activeTab === 'organizations'
+              ? 'border-blue-300 dark:border-blue-800 bg-blue-50/40 dark:bg-blue-950/20'
+              : 'border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] hover:border-slate-300 dark:hover:border-slate-700'
+          }`}
         >
           <div className="flex items-center justify-between gap-2">
             <span className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
@@ -448,7 +458,9 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
             <span className="font-mono text-xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
               {organizations.length}
             </span>
-            <span className="text-[11px] text-slate-500 dark:text-slate-400">đã liên kết</span>
+            <span className="text-[11px] text-slate-500 dark:text-slate-400">
+              {orgsWithAdminCount}/{organizations.length} có admin
+            </span>
           </div>
         </button>
 
@@ -512,6 +524,12 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
                 count: repos.length,
               },
               {
+                id: 'organizations',
+                label: 'Organizations',
+                icon: Building2,
+                count: organizations.length,
+              },
+              {
                 id: 'upload',
                 label: 'Tải tệp CDN',
                 icon: Upload,
@@ -524,7 +542,7 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
               },
               {
                 id: 'tokens',
-                label: 'Tokens & Tổ chức',
+                label: 'Tokens',
                 icon: KeyRound,
                 count: tokens.length,
               },
@@ -587,6 +605,21 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
           onOpenBatchDefaultConfig={() => setBatchDefaultConfigOpen(true)}
           onPullOrgDomains={(org) => void handlePullOrgDomains(org)}
           onPullSingleRepoDomain={(org, repoName) => void handlePullSingleRepoDomain(org, repoName)}
+        />
+      )}
+
+      {activeTab === 'organizations' && (
+        <OrganizationsPanel
+          organizations={organizations}
+          repositories={repos}
+          tokens={tokens}
+          error={orgsError}
+          onRefreshOrganizations={() => void loadOrganizations()}
+          onJumpToOrgRepos={(org) => {
+            setSelectedOrgFilter(org);
+            setActiveTab('repositories');
+          }}
+          onAuthFailure={onAuthFailure}
         />
       )}
 
