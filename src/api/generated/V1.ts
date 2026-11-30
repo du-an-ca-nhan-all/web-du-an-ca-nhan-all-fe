@@ -914,22 +914,6 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
-   * @description Pull danh sách thành viên (accountUsername và role) từ GitHub cho tất cả organization trong bảng github_upload.organizations. Yêu cầu quyền SUPER_ADMIN.
-   *
-   * @tags github-upload
-   * @name PullAllOrgAccounts
-   * @summary Pull danh sách account và role từ GitHub cho toàn bộ Organizations
-   * @request POST:/v1/github/orgs/owners/pull
-   * @secure
-   */
-  pullAllOrgAccounts = (params: RequestParams = {}) =>
-    this.http.request<GitHubOrgOwnersSyncResponse[], any>({
-      path: `/v1/github/orgs/owners/pull`,
-      method: "POST",
-      secure: true,
-      ...params,
-    });
-  /**
    * @description Pull danh sách thành viên (accountUsername và role: admin/member) của organization từ GitHub API và lưu vào cột owner_account_usernames của bảng github_upload.organizations. Yêu cầu quyền SUPER_ADMIN.
    *
    * @tags github-upload

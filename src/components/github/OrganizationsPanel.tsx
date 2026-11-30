@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
   AlertCircle,
@@ -12,16 +12,17 @@ import {
   RefreshCw,
   Search,
   Shield,
+  Square,
   UserMinus,
   UserPlus,
   Users,
   X,
+  XCircle,
 } from 'lucide-react';
 import {
   ApiClientError,
   executeApi,
   useBackendClient,
-  type GitHubOrgOwnersSyncResponse,
   type GitHubTokenResponse,
   type OrganizationAccountRole,
   type OrganizationEntity,
@@ -42,8 +43,28 @@ interface OrganizationsPanelProps {
   onAuthFailure: (message: string) => void;
 }
 
+interface SyncSummaryItem {
+  org: string;
+  status: 'success' | 'error';
+  ownerAccountUsernames?: OrganizationAccountRole[];
+  source?: string;
+  message?: string;
+  checkedTokensCount?: number;
+}
+
+interface SyncSummaryState {
+  scopeLabel: string;
+  total: number;
+  completed: number;
+  success: number;
+  failed: number;
+  stopped: boolean;
+  currentOrg?: string;
+  items: SyncSummaryItem[];
+}
+
 function isAdminMember(member: OrganizationAccountRole): boolean {
-  return Boolean(member.admin) || (member.role || '').toLowerCase() === 'admin';
+  return (member.role || '').trim().toLowerCase() === 'admin';
 }
 
 function sortOrgMembers(members?: OrganizationAccountRole[]): OrganizationAccountRole[] {
@@ -74,12 +95,21 @@ export function OrganizationsPanel({
   const [search, setSearch] = useState('');
   const [pullTokenId, setPullTokenId] = useState(''); // '' = backend auto-select active token
   const [pullingAll, setPullingAll] = useState(false);
+  const [stoppingPull, setStoppingPull] = useState(false);
   const [pullingOrgSlug, setPullingOrgSlug] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [syncSummary, setSyncSummary] = useState<{
-    scopeLabel: string;
-    items: GitHubOrgOwnersSyncResponse[];
-  } | null>(null);
+  const [syncSummary, setSyncSummary] = useState<SyncSummaryState | null>(null);
+
+  const stopPullRef = useRef(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      stopPullRef.current = true;
+    };
+  }, []);
 
   // Invite modal
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
@@ -118,14 +148,28 @@ export function OrganizationsPanel({
     return map;
   }, [repositories]);
 
-  const unsyncedCount = useMemo(
+  const allOrgSlugs = useMemo(
     () =>
-      organizations.filter((o) => {
-        const members = sortOrgMembers(o.ownerAccountUsernames);
-        return members.filter(isAdminMember).length === 0;
-      }).length,
+      organizations
+        .map((o) => (o.org || '').trim())
+        .filter((slug) => slug.length > 0),
     [organizations]
   );
+
+  const unsyncedOrgSlugs = useMemo(
+    () =>
+      organizations
+        .filter((o) => {
+          const slug = (o.org || '').trim();
+          if (!slug) return false;
+          const members = sortOrgMembers(o.ownerAccountUsernames);
+          return members.filter(isAdminMember).length === 0;
+        })
+        .map((o) => o.org!.trim()),
+    [organizations]
+  );
+
+  const unsyncedCount = unsyncedOrgSlugs.length;
 
   const visibleOrgs = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -139,40 +183,159 @@ export function OrganizationsPanel({
     });
   }, [organizations, search]);
 
-  const handlePullAllOrgAccounts = async () => {
-    if (organizations.length === 0) return;
+  const handleStopBatchPull = () => {
+    stopPullRef.current = true;
+    setStoppingPull(true);
+  };
+
+  const handlePullBatchOrgs = async (targetSlugs: string[], scopeLabel: string) => {
+    const slugs = Array.from(new Set(targetSlugs.map((s) => s.trim()).filter(Boolean)));
+    if (slugs.length === 0) return;
+
+    stopPullRef.current = false;
+    setStoppingPull(false);
     setPullingAll(true);
     setActionError(null);
+    setSyncSummary({
+      scopeLabel,
+      total: slugs.length,
+      completed: 0,
+      success: 0,
+      failed: 0,
+      stopped: false,
+      currentOrg: slugs[0],
+      items: [],
+    });
+
+    let okCount = 0;
+    let errCount = 0;
+    let totalAdmins = 0;
+    let stoppedEarly = false;
+    let authFailed = false;
+
     try {
-      const results = await executeApi(v1.pullAllOrgAccounts(), serverConfig.useProxy);
-      const items = Array.isArray(results) ? results : [];
-      setSyncSummary({
-        scopeLabel: `Toàn bộ ${items.length} Organization`,
-        items,
+      for (let i = 0; i < slugs.length; i++) {
+        if (stopPullRef.current || !mountedRef.current) {
+          stoppedEarly = true;
+          break;
+        }
+
+        const orgSlug = slugs[i];
+        setPullingOrgSlug(orgSlug);
+        setSyncSummary((prev) => (prev ? { ...prev, currentOrg: orgSlug } : prev));
+
+        try {
+          const res = await executeApi(
+            v1.pullOrgAccounts({
+              org: encodeURIComponent(orgSlug),
+              tokenId: pullTokenId || undefined,
+            }),
+            serverConfig.useProxy
+          );
+          if (!mountedRef.current) return;
+          okCount += 1;
+          const members = sortOrgMembers(res?.ownerAccountUsernames);
+          totalAdmins += members.filter(isAdminMember).length;
+
+          setSyncSummary((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  completed: prev.completed + 1,
+                  success: prev.success + 1,
+                  items: [
+                    ...prev.items,
+                    {
+                      org: res?.org || orgSlug,
+                      status: 'success',
+                      ownerAccountUsernames: res?.ownerAccountUsernames,
+                      source: res?.source,
+                      message: res?.message,
+                      checkedTokensCount: res?.checkedTokensCount,
+                    },
+                  ],
+                }
+              : prev
+          );
+        } catch (err) {
+          if (err instanceof ApiClientError && (err.status === 401 || err.status === 403)) {
+            authFailed = true;
+            onAuthFailure(err.message);
+            return;
+          }
+          if (!mountedRef.current) return;
+          errCount += 1;
+          const msg =
+            err instanceof ApiClientError
+              ? err.message
+              : `Không thể pull danh sách thành viên của "${orgSlug}".`;
+          setSyncSummary((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  completed: prev.completed + 1,
+                  failed: prev.failed + 1,
+                  items: [
+                    ...prev.items,
+                    {
+                      org: orgSlug,
+                      status: 'error',
+                      message: msg,
+                    },
+                  ],
+                }
+              : prev
+          );
+        }
+      }
+    } finally {
+      if (mountedRef.current) {
+        setPullingAll(false);
+        setStoppingPull(false);
+        setPullingOrgSlug(null);
+        setSyncSummary((prev) =>
+          prev
+            ? {
+                ...prev,
+                stopped: stoppedEarly,
+                currentOrg: undefined,
+              }
+            : prev
+        );
+      }
+    }
+
+    if (authFailed || !mountedRef.current) return;
+
+    if (okCount > 0) {
+      onRefreshOrganizations();
+    }
+
+    if (stoppedEarly) {
+      notify({
+        tone: 'info',
+        title: `Đã dừng pull thành viên (${okCount}/${slugs.length} thành công)`,
+        description:
+          errCount > 0
+            ? `Đồng bộ được ${totalAdmins} admin · ${errCount} organization lỗi.`
+            : `Đã đồng bộ được ${totalAdmins} tài khoản admin trước khi dừng.`,
       });
-      const totalAdmins = items.reduce(
-        (acc, item) => acc + sortOrgMembers(item.ownerAccountUsernames).filter(isAdminMember).length,
-        0
-      );
+    } else if (errCount === 0) {
       notify({
         tone: 'success',
-        title: `Đã pull thành viên cho ${items.length} Organization`,
+        title: `Đã pull thành viên cho ${okCount} Organization`,
         description: `Tổng cộng đồng bộ được ${totalAdmins} tài khoản admin.`,
       });
-      onRefreshOrganizations();
-    } catch (err) {
-      if (err instanceof ApiClientError && (err.status === 401 || err.status === 403)) {
-        onAuthFailure(err.message);
-        return;
-      }
-      const msg =
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể pull danh sách thành viên cho toàn bộ Organization.';
+    } else if (okCount > 0) {
+      notify({
+        tone: 'info',
+        title: `Hoàn tất pull: ${okCount} thành công, ${errCount} lỗi`,
+        description: `Tổng cộng đồng bộ được ${totalAdmins} tài khoản admin. Xem chi tiết bên trên.`,
+      });
+    } else {
+      const msg = `Không thể pull danh sách thành viên cho ${errCount} organization.`;
       setActionError(msg);
       notify({ tone: 'error', title: 'Pull thành viên thất bại', description: msg });
-    } finally {
-      setPullingAll(false);
     }
   };
 
@@ -188,9 +351,24 @@ export function OrganizationsPanel({
         }),
         serverConfig.useProxy
       );
+      if (!mountedRef.current) return;
       setSyncSummary({
         scopeLabel: `Organization ${orgSlug}`,
-        items: res ? [res] : [],
+        total: 1,
+        completed: 1,
+        success: 1,
+        failed: 0,
+        stopped: false,
+        items: [
+          {
+            org: res?.org || orgSlug,
+            status: 'success',
+            ownerAccountUsernames: res?.ownerAccountUsernames,
+            source: res?.source,
+            message: res?.message,
+            checkedTokensCount: res?.checkedTokensCount,
+          },
+        ],
       });
       const members = sortOrgMembers(res?.ownerAccountUsernames);
       const adminCount = members.filter(isAdminMember).length;
@@ -206,6 +384,7 @@ export function OrganizationsPanel({
         onAuthFailure(err.message);
         return;
       }
+      if (!mountedRef.current) return;
       const msg =
         err instanceof ApiClientError
           ? err.message
@@ -213,7 +392,9 @@ export function OrganizationsPanel({
       setActionError(msg);
       notify({ tone: 'error', title: `Pull thành viên lỗi (${orgSlug})`, description: msg });
     } finally {
-      setPullingOrgSlug(null);
+      if (mountedRef.current) {
+        setPullingOrgSlug(null);
+      }
     }
   };
 
@@ -282,7 +463,12 @@ export function OrganizationsPanel({
           <button
             type="button"
             disabled={pullingAll || Boolean(pullingOrgSlug)}
-            onClick={() => void handlePullAllOrgAccounts()}
+            onClick={() =>
+              void handlePullBatchOrgs(
+                unsyncedOrgSlugs,
+                `${unsyncedCount} Organization chưa đồng bộ`
+              )
+            }
             className="cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 dark:bg-amber-600 dark:hover:bg-amber-500 px-3.5 py-1.5 text-xs font-medium text-white disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
           >
             {pullingAll ? (
@@ -290,40 +476,118 @@ export function OrganizationsPanel({
             ) : (
               <CloudDownload className="h-3.5 w-3.5" />
             )}
-            {pullingAll ? 'Đang pull...' : 'Pull tất cả ngay'}
+            {pullingAll ? 'Đang pull...' : `Pull ${unsyncedCount} org chưa đồng bộ`}
           </button>
         </div>
       )}
 
-      {/* Sync Result Summary (dismissible) */}
+      {/* Sync Result Summary (live progress + dismissible) */}
       {syncSummary && (
         <section className="overflow-hidden rounded-xl border border-blue-200 dark:border-blue-900/60 bg-white dark:bg-[#0F172A]">
           <div className="flex items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-blue-50/50 dark:bg-blue-950/25 px-5 py-3">
-            <div>
-              <h3 className="font-display text-xs font-semibold text-slate-900 dark:text-slate-100">
-                Kết quả pull thành viên GitHub · {syncSummary.scopeLabel}
-              </h3>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h3 className="font-display text-xs font-semibold text-slate-900 dark:text-slate-100">
+                  Kết quả pull thành viên GitHub · {syncSummary.scopeLabel}
+                </h3>
+                {syncSummary.stopped && !pullingAll && (
+                  <span className="rounded bg-amber-100 dark:bg-amber-900/50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800 dark:text-amber-300">
+                    Đã dừng sớm
+                  </span>
+                )}
+              </div>
               <p className="mt-0.5 text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
-                Đã đồng bộ {syncSummary.items.length} organization
+                {pullingAll && syncSummary.currentOrg ? (
+                  <>
+                    Đang pull <span className="font-mono font-medium text-slate-700 dark:text-slate-200">{syncSummary.currentOrg}</span> · {syncSummary.completed}/{syncSummary.total}
+                  </>
+                ) : (
+                  <>
+                    Hoàn tất {syncSummary.completed}/{syncSummary.total} organization ·{' '}
+                    <span className="text-emerald-700 dark:text-emerald-400 font-medium">
+                      {syncSummary.success} thành công
+                    </span>
+                    {syncSummary.failed > 0 && (
+                      <>
+                        {' · '}
+                        <span className="text-red-600 dark:text-red-400 font-medium">
+                          {syncSummary.failed} lỗi
+                        </span>
+                      </>
+                    )}
+                  </>
+                )}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => setSyncSummary(null)}
-              aria-label="Đóng kết quả pull"
-              className="cursor-pointer rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors"
-            >
-              <X className="h-3.5 w-3.5" />
-            </button>
+            <div className="flex items-center gap-2 shrink-0">
+              {pullingAll ? (
+                <button
+                  type="button"
+                  disabled={stoppingPull}
+                  onClick={handleStopBatchPull}
+                  className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50 dark:bg-red-950/40 px-2.5 py-1 text-[11px] font-medium text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-950/70 disabled:opacity-50 transition-colors"
+                >
+                  <Square className="h-3 w-3 fill-current" />
+                  {stoppingPull ? 'Đang dừng...' : 'Dừng'}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setSyncSummary(null)}
+                  aria-label="Đóng kết quả pull"
+                  className="cursor-pointer rounded-lg p-1 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition-colors"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
           </div>
+
+          {pullingAll && syncSummary.total > 0 && (
+            <div className="h-1 w-full bg-slate-100 dark:bg-slate-800">
+              <div
+                className="h-full bg-blue-600 dark:bg-blue-500 transition-all duration-200"
+                style={{
+                  width: `${Math.min(100, Math.round((syncSummary.completed / syncSummary.total) * 100))}%`,
+                }}
+              />
+            </div>
+          )}
+
           {syncSummary.items.length > 0 && (
             <div className="max-h-52 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800/80 text-xs">
               {syncSummary.items.map((item, idx) => {
+                if (item.status === 'error') {
+                  return (
+                    <div
+                      key={`${item.org}-${idx}`}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-2.5 bg-red-50/35 dark:bg-red-950/15"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <XCircle className="h-3.5 w-3.5 text-red-500 shrink-0" />
+                          <span className="font-mono font-semibold text-slate-900 dark:text-slate-100">
+                            {item.org || '—'}
+                          </span>
+                          <span className="rounded bg-red-100 dark:bg-red-950/60 px-1.5 py-0.5 font-mono text-[10px] font-medium text-red-700 dark:text-red-300">
+                            Lỗi
+                          </span>
+                        </div>
+                        {item.message && (
+                          <p className="mt-0.5 text-[11px] text-red-700 dark:text-red-300">
+                            {item.message}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+                  );
+                }
+
                 const members = sortOrgMembers(item.ownerAccountUsernames);
                 const admins = members.filter(isAdminMember);
                 return (
                   <div
-                    key={item.org || idx}
+                    key={`${item.org}-${idx}`}
                     className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-2.5"
                   >
                     <div className="min-w-0">
@@ -391,9 +655,10 @@ export function OrganizationsPanel({
                 <select
                   value={pullTokenId}
                   onChange={(e) => setPullTokenId(e.target.value)}
-                  aria-label="Chọn token dùng để pull từng Org"
-                  title="Token dùng khi nhấn Pull thành viên cho từng Org"
-                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] px-2.5 py-2 font-mono text-xs text-slate-700 dark:text-slate-300 focus:border-blue-600 focus:outline-none sm:max-w-[230px]"
+                  disabled={pullingAll || Boolean(pullingOrgSlug)}
+                  aria-label="Chọn token dùng khi pull thành viên Organization"
+                  title="Token dùng khi nhấn Pull thành viên cho từng Org hoặc Pull tất cả"
+                  className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] px-2.5 py-2 font-mono text-xs text-slate-700 dark:text-slate-300 focus:border-blue-600 focus:outline-none disabled:opacity-50 sm:max-w-[230px]"
                 >
                   <option value="">Token pull: Tự động chọn</option>
                   {activeTokens.map((t) => (
@@ -407,19 +672,34 @@ export function OrganizationsPanel({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 shrink-0">
-              <button
-                type="button"
-                disabled={pullingAll || Boolean(pullingOrgSlug) || organizations.length === 0}
-                onClick={() => void handlePullAllOrgAccounts()}
-                className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/75 dark:bg-indigo-950/35 px-3 py-2 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-950/60 disabled:opacity-50 transition-colors whitespace-nowrap"
-              >
-                {pullingAll ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                ) : (
+              {pullingAll ? (
+                <button
+                  type="button"
+                  disabled={stoppingPull}
+                  onClick={handleStopBatchPull}
+                  className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50/85 dark:bg-red-950/40 px-3 py-2 text-xs font-medium text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-950/70 disabled:opacity-50 transition-colors whitespace-nowrap"
+                >
+                  <Square className="h-3.5 w-3.5 fill-current" />
+                  {stoppingPull
+                    ? 'Đang dừng...'
+                    : `Dừng (${syncSummary?.completed ?? 0}/${syncSummary?.total ?? allOrgSlugs.length})`}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={Boolean(pullingOrgSlug) || allOrgSlugs.length === 0}
+                  onClick={() =>
+                    void handlePullBatchOrgs(
+                      allOrgSlugs,
+                      `Toàn bộ ${allOrgSlugs.length} Organization`
+                    )
+                  }
+                  className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/75 dark:bg-indigo-950/35 px-3 py-2 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-950/60 disabled:opacity-50 transition-colors whitespace-nowrap"
+                >
                   <CloudDownload className="h-3.5 w-3.5" />
-                )}
-                {pullingAll ? 'Đang pull...' : 'Pull tất cả thành viên'}
-              </button>
+                  Pull tất cả thành viên
+                </button>
+              )}
 
               <button
                 type="button"

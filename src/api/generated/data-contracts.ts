@@ -1386,7 +1386,6 @@ export interface NewVideoParams {
 
 export interface OrganizationAccountRole {
   accountUsername?: string;
-  admin?: boolean;
   role?: string;
 }
 

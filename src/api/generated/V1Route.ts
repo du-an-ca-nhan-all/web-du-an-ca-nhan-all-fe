@@ -1016,22 +1016,6 @@ export namespace V1 {
   }
 
   /**
-   * @description Pull danh sách thành viên (accountUsername và role) từ GitHub cho tất cả organization trong bảng github_upload.organizations. Yêu cầu quyền SUPER_ADMIN.
-   * @tags github-upload
-   * @name PullAllOrgAccounts
-   * @summary Pull danh sách account và role từ GitHub cho toàn bộ Organizations
-   * @request POST:/v1/github/orgs/owners/pull
-   * @secure
-   */
-  export namespace PullAllOrgAccounts {
-    export type RequestParams = {};
-    export type RequestQuery = {};
-    export type RequestBody = never;
-    export type RequestHeaders = {};
-    export type ResponseBody = GitHubOrgOwnersSyncResponse[];
-  }
-
-  /**
    * @description Pull danh sách thành viên (accountUsername và role: admin/member) của organization từ GitHub API và lưu vào cột owner_account_usernames của bảng github_upload.organizations. Yêu cầu quyền SUPER_ADMIN.
    * @tags github-upload
    * @name PullOrgAccounts

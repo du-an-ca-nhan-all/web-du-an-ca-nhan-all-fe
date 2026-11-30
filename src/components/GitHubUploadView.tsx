@@ -400,7 +400,7 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
   const activeTokenCount = tokens.filter((t) => t.isActive).length;
   const orgsWithAdminCount = organizations.filter((o) =>
     (o.ownerAccountUsernames ?? []).some(
-      (m) => Boolean(m.admin) || (m.role || '').toLowerCase() === 'admin'
+      (m) => (m.role || '').trim().toLowerCase() === 'admin'
     )
   ).length;
   const defaultOrg = selectedOrgFilter || organizations[0]?.org || '';

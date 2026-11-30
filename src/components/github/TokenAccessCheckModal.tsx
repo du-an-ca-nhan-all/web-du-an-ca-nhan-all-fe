@@ -149,7 +149,7 @@ export function TokenAccessCheckModal({
         org: (o.org || '').trim(),
         name: o.name?.trim() || '',
         adminCount: (o.ownerAccountUsernames ?? []).filter(
-          (m) => Boolean(m.admin) || (m.role || '').toLowerCase() === 'admin'
+          (m) => (m.role || '').trim().toLowerCase() === 'admin'
         ).length,
       }))
       .filter((o) => o.org.length > 0);

@@ -52,7 +52,7 @@ interface BatchInviteLogItem {
 function getOrgAdminUsernames(org: OrganizationEntity): string[] {
   const list = org.ownerAccountUsernames ?? [];
   return list
-    .filter((m) => Boolean(m.accountUsername) && (m.admin || (m.role || '').toLowerCase() === 'admin'))
+    .filter((m) => Boolean(m.accountUsername) && (m.role || '').trim().toLowerCase() === 'admin')
     .map((m) => m.accountUsername!.trim());
 }
 
