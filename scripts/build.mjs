@@ -19,28 +19,43 @@ async function runBuild() {
     },
   });
 
-  console.log('[build] 2/3 Building React SSR bundle -> dist/server/entry-server.js');
-  await build({
-    root: rootDir,
-    build: {
-      ssr: path.join(rootDir, 'src/entry-server.tsx'),
-      outDir: serverDir,
-      emptyOutDir: true,
-    },
-  });
-
   // Move index.html from dist/client to dist/server so Vercel CDN only serves static
-  // assets from dist/client and routes "/" + all app pages through SSR (api/index.ts).
+  // assets from dist/client and routes "/" + all app pages through SSR (api/index.mjs).
+  fs.mkdirSync(serverDir, { recursive: true });
   const clientHtml = path.join(clientDir, 'index.html');
   const serverHtml = path.join(serverDir, 'index.html');
   if (!fs.existsSync(clientHtml)) {
     throw new Error(`Expected built HTML template at ${clientHtml}`);
   }
   fs.renameSync(clientHtml, serverHtml);
+  const templateHtml = fs.readFileSync(serverHtml, 'utf-8');
 
-  console.log('[build] 3/3 Building production Node SSR server -> dist/server.js');
+  console.log('[build] 2/3 Building self-contained Vercel SSR Express app -> dist/server/vercel-app.mjs');
   await build({
     root: rootDir,
+    define: {
+      __SAC_SSR_TEMPLATE_HTML__: JSON.stringify(templateHtml),
+    },
+    build: {
+      ssr: path.join(rootDir, 'server/vercelEntry.ts'),
+      outDir: serverDir,
+      emptyOutDir: false,
+    },
+  });
+
+  const builtVercelEntry = path.join(serverDir, 'vercelEntry.js');
+  const targetVercelApp = path.join(serverDir, 'vercel-app.mjs');
+  if (!fs.existsSync(builtVercelEntry)) {
+    throw new Error(`Expected built Vercel entry at ${builtVercelEntry}`);
+  }
+  fs.renameSync(builtVercelEntry, targetVercelApp);
+
+  console.log('[build] 3/3 Building standalone production Node SSR server -> dist/server.js');
+  await build({
+    root: rootDir,
+    define: {
+      __SAC_SSR_TEMPLATE_HTML__: JSON.stringify(templateHtml),
+    },
     build: {
       ssr: path.join(rootDir, 'server/prodEntry.ts'),
       outDir: distDir,
@@ -54,7 +69,7 @@ async function runBuild() {
     fs.renameSync(builtProdEntry, targetServerJs);
   }
 
-  console.log('[build] SSR build complete: dist/client, dist/server, dist/server.js');
+  console.log('[build] SSR build complete: dist/client, dist/server/vercel-app.mjs, dist/server.js');
 }
 
 runBuild().catch((err) => {

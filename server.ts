@@ -6,7 +6,6 @@ import { fileURLToPath } from 'node:url';
 import type { SsrRenderResult } from './src/entry-server';
 import { readSsrStateFromCookies, type SsrBootstrapState } from './src/utils/ssrState';
 import { registerApiRoutes } from './server/apiRoutes';
-import { createProdApp } from './server/createProdApp';
 import { injectSsrTemplate } from './server/ssrHtml';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -15,6 +14,7 @@ const PORT = Number(process.env.PORT) || 3000;
 
 async function startServer() {
   if (process.env.NODE_ENV === 'production') {
+    const { createProdApp } = await import('./server/createProdApp');
     const prodApp = createProdApp();
     prodApp.listen(PORT, '0.0.0.0', () => {
       console.log(`Super Admin Console (SSR Production) listening on http://0.0.0.0:${PORT}`);
