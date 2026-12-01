@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ApiServerConfig, AuthSession, LoginRequest } from '../types/api';
 import {
@@ -7,6 +7,14 @@ import {
   loginAccount,
   normalizeBaseUrl,
 } from '../services/accountApi';
+import {
+  SERVER_CONFIG_COOKIE_KEY,
+  SESSION_COOKIE_KEY,
+  clearBrowserCookie,
+  parseStoredServerConfig,
+  parseStoredSession,
+  setBrowserCookie,
+} from '../utils/ssrState';
 
 const SESSION_STORAGE_KEY = 'sac_super_admin_session';
 const SERVER_STORAGE_KEY = 'sac_server_config';
@@ -23,63 +31,81 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function loadStoredServerConfig(): ApiServerConfig {
+function loadStoredServerConfig(): ApiServerConfig | null {
+  if (typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem(SERVER_STORAGE_KEY);
-    if (!raw) return getDefaultServerConfig();
-    const parsed = JSON.parse(raw) as Partial<ApiServerConfig>;
-    if (
-      (parsed.preset === 'staging' || parsed.preset === 'local' || parsed.preset === 'custom') &&
-      typeof parsed.baseUrl === 'string' &&
-      parsed.baseUrl.trim()
-    ) {
-      return {
-        preset: parsed.preset,
-        baseUrl: normalizeBaseUrl(parsed.baseUrl),
-        useProxy: typeof parsed.useProxy === 'boolean' ? parsed.useProxy : true,
-      };
-    }
-  } catch {
-    // Fall back to default Staging config
-  }
-  return getDefaultServerConfig();
-}
-
-function loadStoredSession(): AuthSession | null {
-  try {
-    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<AuthSession>;
-    if (
-      !parsed ||
-      typeof parsed.accessToken !== 'string' ||
-      !parsed.accessToken ||
-      !parsed.account ||
-      parsed.account.isSuperAdmin !== true
-    ) {
-      localStorage.removeItem(SESSION_STORAGE_KEY);
-      return null;
-    }
-    if (typeof parsed.expiresAt === 'number' && Date.now() >= parsed.expiresAt) {
-      localStorage.removeItem(SESSION_STORAGE_KEY);
-      return null;
-    }
-    return parsed as AuthSession;
+    return parseStoredServerConfig(raw);
   } catch {
-    localStorage.removeItem(SESSION_STORAGE_KEY);
     return null;
   }
 }
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [serverConfig, setServerConfig] = useState<ApiServerConfig>(loadStoredServerConfig);
-  const [session, setSession] = useState<AuthSession | null>(loadStoredSession);
+function loadStoredSession(): AuthSession | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const valid = parseStoredSession(raw);
+    if (!valid) {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+    }
+    return valid;
+  } catch {
+    try {
+      localStorage.removeItem(SESSION_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    return null;
+  }
+}
+
+export function AuthProvider({
+  initialSession = null,
+  initialServerConfig,
+  children,
+}: {
+  initialSession?: AuthSession | null;
+  initialServerConfig?: ApiServerConfig;
+  children: ReactNode;
+}) {
+  const [serverConfig, setServerConfig] = useState<ApiServerConfig>(
+    () => initialServerConfig ?? getDefaultServerConfig()
+  );
+  const [session, setSession] = useState<AuthSession | null>(() => initialSession);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
+
+  // Sync legacy localStorage state after hydration and keep SSR cookies aligned
+  useEffect(() => {
+    const storedConfig = loadStoredServerConfig();
+    if (storedConfig) {
+      setServerConfig(storedConfig);
+      setBrowserCookie(SERVER_CONFIG_COOKIE_KEY, JSON.stringify(storedConfig), 60 * 60 * 24 * 365);
+    }
+
+    if (!initialSession) {
+      const storedSession = loadStoredSession();
+      if (storedSession) {
+        setSession(storedSession);
+        const remainingSec = Math.max(60, Math.floor((storedSession.expiresAt - Date.now()) / 1000));
+        setBrowserCookie(SESSION_COOKIE_KEY, JSON.stringify(storedSession), remainingSec);
+      }
+    } else {
+      try {
+        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(initialSession));
+      } catch {
+        // Ignore storage errors
+      }
+    }
+  }, [initialSession]);
 
   const clearSessionNotice = useCallback(() => setSessionNotice(null), []);
 
   const logout = useCallback((reason?: string) => {
     setSession(null);
+    clearBrowserCookie(SESSION_COOKIE_KEY);
     try {
       localStorage.removeItem(SESSION_STORAGE_KEY);
     } catch {
@@ -100,6 +126,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         session && normalizeBaseUrl(session.serverBaseUrl) !== normalized.baseUrl;
 
       setServerConfig(normalized);
+      setBrowserCookie(SERVER_CONFIG_COOKIE_KEY, JSON.stringify(normalized), 60 * 60 * 24 * 365);
       try {
         localStorage.setItem(SERVER_STORAGE_KEY, JSON.stringify(normalized));
       } catch {
@@ -145,6 +172,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setServerConfig(activeConfig);
       setSession(nextSession);
       setSessionNotice(null);
+
+      setBrowserCookie(SERVER_CONFIG_COOKIE_KEY, JSON.stringify(activeConfig), 60 * 60 * 24 * 365);
+      setBrowserCookie(SESSION_COOKIE_KEY, JSON.stringify(nextSession), expiresIn);
 
       try {
         localStorage.setItem(SERVER_STORAGE_KEY, JSON.stringify(activeConfig));

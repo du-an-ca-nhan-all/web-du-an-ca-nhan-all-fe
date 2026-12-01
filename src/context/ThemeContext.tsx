@@ -1,7 +1,12 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import {
+  THEME_COOKIE_KEY,
+  setBrowserCookie,
+  type ThemeMode,
+} from '../utils/ssrState';
 
-type Theme = 'light' | 'dark';
+type Theme = ThemeMode;
 
 interface ThemeContextValue {
   theme: Theme;
@@ -12,22 +17,33 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 const STORAGE_KEY = 'sac_theme';
 
-function getInitialTheme(): Theme {
-  if (typeof window === 'undefined') return 'light';
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
-  } catch {
-    // Ignore storage access errors
-  }
-  return 'light';
-}
+export function ThemeProvider({
+  initialTheme = 'light',
+  hasExplicitTheme = false,
+  children,
+}: {
+  initialTheme?: Theme;
+  hasExplicitTheme?: boolean;
+  children: ReactNode;
+}) {
+  const [theme, setThemeState] = useState<Theme>(initialTheme);
 
-export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(getInitialTheme);
+  // After hydration, sync legacy localStorage / OS preference if SSR had no explicit theme cookie yet
+  useEffect(() => {
+    if (hasExplicitTheme) return;
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved === 'light' || saved === 'dark') {
+        setThemeState(saved);
+        return;
+      }
+      if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        setThemeState('dark');
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, [hasExplicitTheme]);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -41,6 +57,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     } catch {
       // Ignore storage access errors
     }
+    setBrowserCookie(THEME_COOKIE_KEY, theme, 60 * 60 * 24 * 365);
   }, [theme]);
 
   const setTheme = (next: Theme) => setThemeState(next);

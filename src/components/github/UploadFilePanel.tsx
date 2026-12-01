@@ -105,11 +105,16 @@ export function UploadFilePanel({ repos, activeOrg, onAuthFailure }: UploadFileP
   );
   const [uploadError, setUploadError] = useState<string | null>(null);
 
-  const [history, setHistory] = useState<UploadedHistoryEntry[]>(loadUploadHistory);
-  const [latestEntry, setLatestEntry] = useState<UploadedHistoryEntry | null>(() => {
-    const initial = loadUploadHistory();
-    return initial[0] ?? null;
-  });
+  const [history, setHistory] = useState<UploadedHistoryEntry[]>([]);
+  const [latestEntry, setLatestEntry] = useState<UploadedHistoryEntry | null>(null);
+
+  useEffect(() => {
+    const stored = loadUploadHistory();
+    if (stored.length > 0) {
+      setHistory(stored);
+      setLatestEntry(stored[0] ?? null);
+    }
+  }, []);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [brokenPreviewIds, setBrokenPreviewIds] = useState<Record<string, boolean>>({});
 

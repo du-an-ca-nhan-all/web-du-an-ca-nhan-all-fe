@@ -1,5 +1,5 @@
-import { useMemo, useSyncExternalStore } from 'react';
-import type { MouseEvent } from 'react';
+import { createContext, createElement, useContext, useMemo, useSyncExternalStore } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import {
   ADMIN_MODULES,
   DEFAULT_MODULE_ID,
@@ -47,13 +47,25 @@ export interface BuildAppUrlInput {
   githubSuperTokenOnly?: boolean;
 }
 
+const ServerUrlContext = createContext<string>(`/${DEFAULT_MODULE_ID}`);
+
+export function RouterProvider({
+  initialUrl,
+  children,
+}: {
+  initialUrl?: string;
+  children: ReactNode;
+}) {
+  return createElement(
+    ServerUrlContext.Provider,
+    { value: initialUrl || `/${DEFAULT_MODULE_ID}` },
+    children
+  );
+}
+
 function getLocationSnapshot(): string {
   if (typeof window === 'undefined') return `/${DEFAULT_MODULE_ID}`;
   return `${window.location.pathname}${window.location.search}`;
-}
-
-function getServerSnapshot(): string {
-  return `/${DEFAULT_MODULE_ID}`;
 }
 
 function subscribeToLocation(callback: () => void): () => void {
@@ -189,10 +201,11 @@ export function useAppRoute(): {
   route: AppRoute;
   navigate: typeof navigateTo;
 } {
+  const serverUrl = useContext(ServerUrlContext);
   const locationStr = useSyncExternalStore(
     subscribeToLocation,
     getLocationSnapshot,
-    getServerSnapshot
+    () => serverUrl
   );
   const route = useMemo(() => parseAppRoute(locationStr), [locationStr]);
 
