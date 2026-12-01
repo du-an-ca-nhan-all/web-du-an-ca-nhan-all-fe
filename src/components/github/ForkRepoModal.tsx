@@ -29,7 +29,7 @@ import { generateRandomRepoName } from '../../utils/format';
 const DEFAULT_SOURCE_REPO = 'https://github.com/apache/kafka';
 const DEFAULT_BRANCH_ONLY = true;
 const REPO_NAME_PATTERN = /^[a-zA-Z0-9_.-]+$/;
-const MAX_BATCH_FORK_COUNT = 50;
+const MAX_BATCH_FORK_COUNT = 500;
 const QUICK_COUNTS = [1, 3, 5, 10] as const;
 
 interface BatchForkLogItem {
@@ -527,7 +527,7 @@ export function ForkRepoModal({
                     value={forkCountInput}
                     onChange={(e) => setForkCountInput(e.target.value)}
                     onBlur={() => setForkCountInput(String(parsedForkCount))}
-                    aria-label="Số lượng tùy chỉnh (1-50)"
+                    aria-label={`Số lượng tùy chỉnh (1-${MAX_BATCH_FORK_COUNT})`}
                     className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#090D16] px-3 py-2 font-mono text-xs font-semibold tabular-nums text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30 disabled:opacity-60"
                   />
                   <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-slate-400">
