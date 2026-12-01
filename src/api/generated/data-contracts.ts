@@ -345,6 +345,15 @@ export interface GetAccountByIdParams {
   id: number;
 }
 
+export interface GetAllOrganizationsParams {
+  /**
+   * Nếu true sẽ trả về thêm tổng số repository (repoCount) của từng organization trong bảng repositories
+   * @default false
+   * @example false
+   */
+  includeRepoCount?: boolean;
+}
+
 export interface GetAllTokensParams {
   /**
    * Nếu true chỉ trả về các super token
@@ -929,6 +938,34 @@ export interface GitHubOrgRemoveMemberResponse {
   performedByUsername?: string;
   /** GitHub username đã bị xoá khỏi organization hoặc hủy lời mời */
   username?: string;
+}
+
+export interface GitHubOrganizationResponse {
+  /**
+   * Thời điểm tạo bản ghi
+   * @format date-time
+   */
+  createdAt?: string;
+  /** Mô tả organization */
+  description?: string;
+  /**
+   * Tên hiển thị của organization
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  name?: string;
+  /**
+   * Tên / mã định danh của organization
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org?: string;
+  /** Danh sách các tài khoản và vai trò thuộc organization */
+  ownerAccountUsernames?: OrganizationAccountRole[];
+  /**
+   * Tổng số repository của organization đang lưu trong bảng repositories (chỉ trả về khi includeRepoCount=true)
+   * @format int64
+   * @example 5
+   */
+  repoCount?: number;
 }
 
 export interface GitHubPullRepoDomainResponse {

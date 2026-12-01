@@ -10,9 +10,9 @@ import {
   ApiClientError,
   executeApi,
   useBackendClient,
+  type GitHubOrganizationResponse,
   type GitHubPullRepoDomainResponse,
   type GitHubTokenResponse,
-  type OrganizationEntity,
   type RepositoryEntity,
   type RootDomainEntity,
 } from '../api';
@@ -101,7 +101,7 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
   );
 
   // Organizations
-  const [organizations, setOrganizations] = useState<OrganizationEntity[]>([]);
+  const [organizations, setOrganizations] = useState<GitHubOrganizationResponse[]>([]);
   const [orgsError, setOrgsError] = useState<string | null>(null);
 
   // Repositories
@@ -136,9 +136,12 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
   const loadOrganizations = useCallback(async () => {
     setOrgsError(null);
     try {
-      const list = await executeApi(v1.getAllOrganizations(), serverConfig.useProxy);
+      const list = await executeApi(
+        v1.getAllOrganizations({ includeRepoCount: true }),
+        serverConfig.useProxy
+      );
       const rawList = Array.isArray(list) ? list : [];
-      const dedupMap = new Map<string, OrganizationEntity>();
+      const dedupMap = new Map<string, GitHubOrganizationResponse>();
       for (const item of rawList) {
         const rawOrg = item.org || '';
         const trimmedOrg = rawOrg.trim();
@@ -151,6 +154,12 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
             ...item,
             org: trimmedOrg,
             name: item.name?.trim() || trimmedOrg,
+            repoCount: item.repoCount ?? existing?.repoCount,
+          });
+        } else if (existing.repoCount == null && item.repoCount != null) {
+          dedupMap.set(key, {
+            ...existing,
+            repoCount: item.repoCount,
           });
         }
       }
@@ -738,6 +747,7 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
         orgsError={orgsError}
         onClose={() => setForkModalOpen(false)}
         onCreated={(_info, targetOrg) => {
+          void loadOrganizations();
           void loadRepos(selectedOrgFilter || (targetOrg ? '' : selectedOrgFilter));
         }}
         onOpenDefaultConfig={(org, repoName, currentDomain) =>

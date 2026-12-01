@@ -37,6 +37,7 @@ import {
   FindTypeParams,
   GetAccessibleOrganizationsParams,
   GetAccountByIdParams,
+  GetAllOrganizationsParams,
   GetAllTokensParams,
   GetCommitsSummaryParams,
   GetFileMetadataParams,
@@ -62,6 +63,7 @@ import {
   GitHubOrgInviteMemberResponse,
   GitHubOrgOwnersSyncResponse,
   GitHubOrgRemoveMemberResponse,
+  GitHubOrganizationResponse,
   GitHubPullRepoDomainResponse,
   GitHubRepoCommitSummaryResponse,
   GitHubRepoDefaultConfigRequest,
@@ -567,17 +569,21 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
-   * @description Truy vấn danh sách toàn bộ organization được lưu trong cơ sở dữ liệu thông qua OrganizationRepo.
+   * @description Truy vấn danh sách toàn bộ organization được lưu trong cơ sở dữ liệu thông qua OrganizationRepo. Hỗ trợ cờ includeRepoCount để trả về thêm tổng số repository của từng organization trong bảng repositories.
    *
    * @tags github-upload
    * @name GetAllOrganizations
    * @summary Lấy danh sách tất cả các Organization
    * @request GET:/v1/github/orgs
    */
-  getAllOrganizations = (params: RequestParams = {}) =>
-    this.http.request<OrganizationEntity[], any>({
+  getAllOrganizations = (
+    query: GetAllOrganizationsParams = {},
+    params: RequestParams = {},
+  ) =>
+    this.http.request<GitHubOrganizationResponse[], any>({
       path: `/v1/github/orgs`,
       method: "GET",
+      query: query,
       ...params,
     });
   /**

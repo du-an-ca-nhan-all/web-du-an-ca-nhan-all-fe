@@ -17,15 +17,15 @@ import {
   Zap,
 } from 'lucide-react';
 import type {
+  GitHubOrganizationResponse,
   GitHubPullRepoDomainResponse,
-  OrganizationEntity,
   RepositoryEntity,
 } from '../../api';
 import { formatShortDate } from '../../utils/format';
 import type { DefaultConfigTarget } from './DefaultConfigModal';
 
 interface RepositoriesPanelProps {
-  organizations: OrganizationEntity[];
+  organizations: GitHubOrganizationResponse[];
   repos: RepositoryEntity[];
   loading: boolean;
   error: string | null;
@@ -238,12 +238,13 @@ export function RepositoriesPanel({
                 value={selectedOrgFilter}
                 onChange={(e) => onSelectedOrgFilterChange(e.target.value)}
                 aria-label="Lọc theo Organization"
-                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] px-3 py-2 font-mono text-xs text-slate-800 dark:text-slate-200 focus:border-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30 sm:max-w-[220px]"
+                className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] px-3 py-2 font-mono text-xs text-slate-800 dark:text-slate-200 focus:border-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30 sm:max-w-[260px]"
               >
                 <option value="">Tất cả Organization ({organizations.length})</option>
                 {organizations.map((orgItem) => (
                   <option key={orgItem.org} value={orgItem.org || ''}>
                     {orgItem.org}
+                    {typeof orgItem.repoCount === 'number' ? ` (${orgItem.repoCount})` : ''}
                   </option>
                 ))}
               </select>

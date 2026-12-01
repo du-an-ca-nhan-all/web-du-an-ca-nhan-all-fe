@@ -32,6 +32,7 @@ import {
   GitHubOrgInviteMemberResponse,
   GitHubOrgOwnersSyncResponse,
   GitHubOrgRemoveMemberResponse,
+  GitHubOrganizationResponse,
   GitHubPullRepoDomainResponse,
   GitHubRepoCommitSummaryResponse,
   GitHubRepoDefaultConfigRequest,
@@ -612,7 +613,7 @@ export namespace V1 {
   }
 
   /**
-   * @description Truy vấn danh sách toàn bộ organization được lưu trong cơ sở dữ liệu thông qua OrganizationRepo.
+   * @description Truy vấn danh sách toàn bộ organization được lưu trong cơ sở dữ liệu thông qua OrganizationRepo. Hỗ trợ cờ includeRepoCount để trả về thêm tổng số repository của từng organization trong bảng repositories.
    * @tags github-upload
    * @name GetAllOrganizations
    * @summary Lấy danh sách tất cả các Organization
@@ -620,10 +621,17 @@ export namespace V1 {
    */
   export namespace GetAllOrganizations {
     export type RequestParams = {};
-    export type RequestQuery = {};
+    export type RequestQuery = {
+      /**
+       * Nếu true sẽ trả về thêm tổng số repository (repoCount) của từng organization trong bảng repositories
+       * @default false
+       * @example false
+       */
+      includeRepoCount?: boolean;
+    };
     export type RequestBody = never;
     export type RequestHeaders = {};
-    export type ResponseBody = OrganizationEntity[];
+    export type ResponseBody = GitHubOrganizationResponse[];
   }
 
   /**
