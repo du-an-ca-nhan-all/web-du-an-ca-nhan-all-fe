@@ -9,6 +9,7 @@ import {
 import type { GitHubTokenResponse } from '../../../api';
 import { formatDateTime } from '../../../utils/format';
 import type { TokenAccessCheckCache } from '../TokenAccessCheckModal';
+import { hasOrgAdminAccess } from '../token-access-check/utils';
 import { TokenCardActions } from './TokenCardActions';
 
 interface TokenCardProps {
@@ -57,7 +58,7 @@ export function TokenCard({
   const checkedOrgs = cachedAccess ? Object.values(cachedAccess.orgs) : [];
   const checkedRepos = cachedAccess ? Object.values(cachedAccess.repos) : [];
   const hasCachedAccess = checkedOrgs.length > 0 || checkedRepos.length > 0;
-  const okOrgsCount = checkedOrgs.filter((o) => o.accessible).length;
+  const okOrgsCount = checkedOrgs.filter((o) => hasOrgAdminAccess(o)).length;
   const okReposCount = checkedRepos.filter((r) => r.accessible && r.canPush).length;
   const allCheckedPassed =
     okOrgsCount === checkedOrgs.length && okReposCount === checkedRepos.length;

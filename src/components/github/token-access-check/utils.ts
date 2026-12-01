@@ -79,13 +79,17 @@ export function filterScopedRepos(
   return repos.filter((r) => r.org.toLowerCase() === lower);
 }
 
+export function hasOrgAdminAccess(res?: GitHubTokenOrgAccessCheckResponse): boolean {
+  return Boolean(res?.accessible && (res.role || '').trim().toLowerCase() === 'admin');
+}
+
 export function filterMissingAccessOrgs(
   orgs: NormalizedOrgTarget[],
   orgResults: OrgResultsMap
 ): NormalizedOrgTarget[] {
   return orgs.filter((item) => {
     const res = orgResults[item.org.toLowerCase()];
-    return Boolean(res && !res.accessible);
+    return Boolean(res && !hasOrgAdminAccess(res));
   });
 }
 
@@ -98,8 +102,9 @@ export function filterVisibleOrgs(
   const q = search.trim().toLowerCase();
   return orgs.filter((item) => {
     const res = orgResults[item.org.toLowerCase()];
-    if (statusFilter === 'ok' && !res?.accessible) return false;
-    if (statusFilter === 'issues' && (!res || res.accessible)) return false;
+    const hasAdmin = hasOrgAdminAccess(res);
+    if (statusFilter === 'ok' && !hasAdmin) return false;
+    if (statusFilter === 'issues' && (!res || hasAdmin)) return false;
     if (statusFilter === 'unchecked' && Boolean(res)) return false;
     if (q) {
       const hay =
@@ -138,7 +143,7 @@ export function computeAccessSummary(
   repoResults: RepoResultsMap
 ): AccessSummaryMetrics {
   const checkedOrgValues = Object.values(orgResults);
-  const okOrgCount = checkedOrgValues.filter((o) => o.accessible).length;
+  const okOrgCount = checkedOrgValues.filter((o) => hasOrgAdminAccess(o)).length;
   const issueOrgCount = checkedOrgValues.length - okOrgCount;
 
   const scopedRepoResults = scopedRepos
@@ -167,7 +172,7 @@ export function buildGrantedOrgResult(
     ...prev,
     org: joinRes.org || orgSlug,
     accessible: true,
-    role: joinRes.role || 'member',
+    role: joinRes.role || 'admin',
     state: joinRes.state || 'active',
     error: undefined,
     isActive: prev?.isActive ?? token.isActive,
@@ -185,7 +190,7 @@ export function buildFailedOrgResult(
     return {
       ...prev,
       org: prev?.org || orgSlug,
-      accessible: false,
+      accessible: prev?.accessible ?? false,
       error: errorMessage,
     };
   }
@@ -216,13 +221,16 @@ export function formatAutoJoinDescription(
   orgSlug: string
 ): string {
   if (joinRes.message?.trim()) return joinRes.message.trim();
+  const orgName = joinRes.org || orgSlug;
   const parts: string[] = [];
-  if (joinRes.status === 'ALREADY_MEMBER') {
-    parts.push(`Đã là thành viên của ${joinRes.org || orgSlug}`);
+  if (joinRes.status === 'ALREADY_ADMIN') {
+    parts.push(`Đã có quyền admin tại ${orgName}`);
+  } else if (joinRes.status === 'PROMOTED_TO_ADMIN') {
+    parts.push(`Đã nâng cấp lên quyền admin tại ${orgName}`);
   } else if (joinRes.status === 'ACCEPTED_EXISTING_INVITATION') {
-    parts.push(`Đã đồng ý lời mời sẵn có vào ${joinRes.org || orgSlug}`);
+    parts.push(`Đã đồng ý lời mời sẵn có vào ${orgName}`);
   } else {
-    parts.push(`Đã mời và đồng ý vào ${joinRes.org || orgSlug}`);
+    parts.push(`Đã mời quyền admin và đồng ý vào ${orgName}`);
   }
   if (joinRes.managerUsername) parts.push(`Admin: @${joinRes.managerUsername}`);
   if (joinRes.role) parts.push(`Role: ${joinRes.role}`);

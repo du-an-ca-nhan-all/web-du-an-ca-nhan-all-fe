@@ -19,6 +19,7 @@ import {
   buildFailedOrgResult,
   buildFailedRepoResult,
   buildGrantedOrgResult,
+  hasOrgAdminAccess,
 } from './utils';
 
 interface UseTokenAccessBatchActionsParams {
@@ -98,11 +99,12 @@ export function useTokenAccessBatchActions({
           }),
           serverConfig.useProxy
         );
+        const grantedRes = buildGrantedOrgResult(latestOrgs[key], item.org, joinRes, token);
         latestOrgs = {
           ...latestOrgs,
-          [key]: buildGrantedOrgResult(latestOrgs[key], item.org, joinRes, token),
+          [key]: grantedRes,
         };
-        return true;
+        return hasOrgAdminAccess(grantedRes);
       },
       onItemError: (item, key, err) => {
         const msg =
@@ -141,7 +143,7 @@ export function useTokenAccessBatchActions({
           serverConfig.useProxy
         );
         latestOrgs = { ...latestOrgs, [key]: res };
-        return Boolean(res.accessible);
+        return hasOrgAdminAccess(res);
       },
       onItemError: (item, key, err) => {
         const msg = err instanceof ApiClientError ? err.message : 'Lỗi khi kiểm tra org.';
@@ -156,7 +158,7 @@ export function useTokenAccessBatchActions({
         title: stoppedEarly
           ? `Đã dừng kiểm tra Org (${ok + issues}/${total})`
           : `Hoàn tất kiểm tra ${total} Organization`,
-        description: `Có quyền: ${ok} · Không có quyền/Lỗi: ${issues}`,
+        description: `Đủ quyền Admin: ${ok} · Thiếu quyền Admin/Lỗi: ${issues}`,
       }),
     });
   };

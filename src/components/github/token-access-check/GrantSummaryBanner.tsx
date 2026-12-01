@@ -95,7 +95,7 @@ export function GrantSummaryBanner({
       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
         <div className="rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50/60 dark:bg-slate-900/40 p-3">
           <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
-            Organizations đã kiểm tra
+            Organizations đủ quyền Admin
           </p>
           <p className="mt-1 font-mono text-base font-semibold tabular-nums text-slate-900 dark:text-slate-100">
             <span className="text-emerald-600 dark:text-emerald-400">{summary.okOrgCount}</span>
@@ -106,7 +106,7 @@ export function GrantSummaryBanner({
           </p>
           {summary.issueOrgCount > 0 && (
             <p className="mt-0.5 text-[11px] text-red-600 dark:text-red-400">
-              {summary.issueOrgCount} không có quyền
+              {summary.issueOrgCount} thiếu quyền Admin
             </p>
           )}
         </div>

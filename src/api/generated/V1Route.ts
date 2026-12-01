@@ -95,10 +95,10 @@ export namespace V1 {
   }
 
   /**
-   * @description Dùng sau khi kiểm tra thấy token đích chưa có quyền vào organization: hệ thống đọc owner_account_usernames của organization để lấy các account có role=admin, tìm token active tương ứng trong github_upload.tokens để gửi lời mời quyền member cho user đích, rồi dùng token đích đồng ý lời mời ngay lập tức. Yêu cầu quyền SUPER_ADMIN.
+   * @description Hệ thống kiểm tra quyền hiện tại của token đích: nếu chưa có quyền hoặc lời mời đang chờ là member thì tìm token admin của org để gửi/cập nhật lời mời với role=admin và đồng ý luôn; nếu đang là member active thì tự động nâng cấp lên role=admin. Yêu cầu quyền SUPER_ADMIN.
    * @tags github-upload
    * @name AutoJoinOrganization
-   * @summary Tự động tìm token admin của org, mời user vào org (member) và đồng ý luôn
+   * @summary Tự động tìm token admin của org, mời/nâng cấp user lên quyền admin và đồng ý luôn
    * @request POST:/v1/github/tokens/{id}/organizations/{org}/auto-join
    * @secure
    */
@@ -913,10 +913,10 @@ export namespace V1 {
   }
 
   /**
-   * @description Đọc danh sách owner_account_usernames của organization, lọc các account có role=admin, tìm token active tương ứng trong bảng github_upload.tokens để mời user (truyền username hoặc targetTokenId) với quyền member. Yêu cầu quyền SUPER_ADMIN.
+   * @description Đọc danh sách owner_account_usernames của organization, lọc các account có role=admin, tìm token active tương ứng trong bảng github_upload.tokens để mời user (truyền username hoặc targetTokenId) với quyền admin; nếu user đang là member sẽ tự động nâng cấp lên admin. Yêu cầu quyền SUPER_ADMIN.
    * @tags github-upload
    * @name InviteMember
-   * @summary Mời thành viên vào Organization bằng token của account admin
+   * @summary Mời hoặc nâng cấp thành viên lên quyền admin trong Organization bằng token của account admin
    * @request POST:/v1/github/orgs/{org}/members/invite
    * @secure
    */
@@ -935,10 +935,10 @@ export namespace V1 {
   }
 
   /**
-   * @description Dùng token quản trị org (theo ID) gọi GitHub API PUT /orgs/{org}/memberships/{username} với role=member để gửi lời mời cho user (truyền username hoặc targetTokenId). Yêu cầu quyền SUPER_ADMIN.
+   * @description Dùng token quản trị org (theo ID) gọi GitHub API PUT /orgs/{org}/memberships/{username} với role=admin để gửi lời mời quyền admin cho user (hoặc nâng cấp sang admin nếu đang là member). Yêu cầu quyền SUPER_ADMIN.
    * @tags github-upload
    * @name InviteMemberToOrg
-   * @summary Mời một user vào GitHub Organization với quyền member
+   * @summary Mời hoặc nâng cấp một user trong GitHub Organization lên quyền admin
    * @request POST:/v1/github/tokens/{id}/organizations/{org}/invitations
    * @secure
    */

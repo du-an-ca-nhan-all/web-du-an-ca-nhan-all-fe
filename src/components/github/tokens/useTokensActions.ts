@@ -11,6 +11,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { useCopyFeedback } from '../../../hooks/useCopyFeedback';
 import { isAuthApiError } from '../../../utils/github';
+import { hasOrgAdminAccess } from '../token-access-check/utils';
 
 interface UseTokensActionsOptions {
   superTokens: GitHubTokenResponse[];
@@ -92,7 +93,7 @@ export function useTokensActions({
             serverConfig.useProxy
           );
           tokenOrgResults[key] = res;
-          if (!res.accessible) allOrgsOk = false;
+          if (!hasOrgAdminAccess(res)) allOrgsOk = false;
         } catch (err) {
           if (!mountedRef.current) return;
           if (isAuthApiError(err)) {

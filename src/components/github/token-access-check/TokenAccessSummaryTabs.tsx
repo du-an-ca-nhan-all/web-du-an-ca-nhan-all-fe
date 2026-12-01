@@ -83,11 +83,11 @@ export function TokenAccessSummaryTabs({
                 type="button"
                 disabled={isRunning}
                 onClick={onGrantMissingOrgs}
-                title="Tự động đọc admin từ owner_account_usernames của từng org, tìm token active tương ứng, mời vào org (member) và đồng ý luôn"
+                title="Tự động đọc admin từ owner_account_usernames của từng org, tìm token active tương ứng, mời hoặc nâng cấp lên quyền admin và đồng ý luôn"
                 className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-600 dark:hover:bg-emerald-500 px-3.5 py-1.5 text-xs font-medium text-white disabled:opacity-50 transition-colors whitespace-nowrap"
               >
                 <UserPlus className="h-3.5 w-3.5" />
-                Cấp quyền tất cả ({missingAccessOrgCount})
+                Cấp quyền Admin ({missingAccessOrgCount})
               </button>
             )}
             <button

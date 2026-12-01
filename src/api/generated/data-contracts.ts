@@ -761,7 +761,7 @@ export interface GitHubOrgAutoJoinResponse {
   org?: string;
   /**
    * Vai trò trong organization sau khi hoàn tất
-   * @example "member"
+   * @example "admin"
    */
   role?: string;
   /**
@@ -770,7 +770,7 @@ export interface GitHubOrgAutoJoinResponse {
    */
   state?: string;
   /**
-   * Kết quả xử lý: JOINED, ACCEPTED_EXISTING_INVITATION, hoặc ALREADY_MEMBER
+   * Kết quả xử lý: JOINED, PROMOTED_TO_ADMIN, ACCEPTED_EXISTING_INVITATION, hoặc ALREADY_ADMIN
    * @example "JOINED"
    */
   status?: string;
@@ -896,7 +896,7 @@ export interface GitHubOrgInviteMemberResponse {
   org?: string;
   /**
    * Vai trò được gán trong organization
-   * @example "member"
+   * @example "admin"
    */
   role?: string;
   /**

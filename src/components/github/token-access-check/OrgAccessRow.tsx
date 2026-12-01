@@ -1,4 +1,5 @@
 import {
+  AlertTriangle,
   CheckCircle2,
   ExternalLink,
   Loader2,
@@ -8,7 +9,7 @@ import {
 } from 'lucide-react';
 import type { GitHubTokenOrgAccessCheckResponse } from '../../../api';
 import type { NormalizedOrgTarget } from './types';
-import { buildGitHubOrgUrl } from './utils';
+import { buildGitHubOrgUrl, hasOrgAdminAccess } from './utils';
 
 interface OrgAccessRowProps {
   item: NormalizedOrgTarget;
@@ -29,6 +30,9 @@ export function OrgAccessRow({
   onCheckOrg,
   onGrantOrg,
 }: OrgAccessRowProps) {
+  const isAdmin = hasOrgAdminAccess(result);
+  const isNonAdminMember = Boolean(result?.accessible && !isAdmin);
+
   return (
     <tr
       className={`transition-colors ${
@@ -75,10 +79,15 @@ export function OrgAccessRow({
           <span className="text-[11px] text-slate-400 dark:text-slate-500">
             Chưa kiểm tra
           </span>
-        ) : result.accessible ? (
+        ) : isAdmin ? (
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900/60 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
             <CheckCircle2 className="h-3 w-3" />
-            Có quyền
+            Có quyền Admin
+          </span>
+        ) : isNonAdminMember ? (
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+            <AlertTriangle className="h-3 w-3" />
+            Chỉ là {result.role || 'member'}
           </span>
         ) : (
           <span className="inline-flex items-center gap-1 rounded-full bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 px-2 py-0.5 text-[11px] font-medium text-red-700 dark:text-red-300">
@@ -96,12 +105,12 @@ export function OrgAccessRow({
       </td>
       <td className="py-2.5 pl-3 pr-4 text-right whitespace-nowrap">
         <div className="inline-flex items-center justify-end gap-1.5">
-          {result && !result.accessible && (
+          {result && !isAdmin && (
             <button
               type="button"
               disabled={isRunning}
               onClick={() => onGrantOrg(item.org)}
-              title="Tự động đọc admin từ owner_account_usernames của org, tìm token active tương ứng, gửi lời mời member và đồng ý luôn"
+              title="Tự động đọc admin từ owner_account_usernames của org, tìm token active tương ứng để mời hoặc nâng cấp lên quyền admin và đồng ý luôn"
               className="cursor-pointer inline-flex items-center gap-1 rounded-md border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 disabled:opacity-50 transition-colors"
             >
               {isRowGranting ? (
@@ -109,7 +118,7 @@ export function OrgAccessRow({
               ) : (
                 <UserPlus className="h-3 w-3" />
               )}
-              Cấp quyền
+              {isNonAdminMember ? 'Nâng lên Admin' : 'Cấp quyền Admin'}
             </button>
           )}
           <button
