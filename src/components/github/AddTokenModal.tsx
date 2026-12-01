@@ -1,9 +1,22 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { AlertCircle, Eye, EyeOff, KeyRound, Loader2, Plus, Shield, X } from 'lucide-react';
+import {
+  AlertCircle,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
+  Loader2,
+  Plus,
+  Shield,
+  X,
+} from 'lucide-react';
 import { ApiClientError, executeApi, useBackendClient } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+
+export const GITHUB_QUICK_CREATE_TOKEN_URL =
+  'https://github.com/settings/tokens/new?description=github_upload&default_expires_in=none&scopes=repo,workflow,write:packages,delete:packages,admin:org,admin:public_key,admin:repo_hook,admin:org_hook,gist,notifications,user,delete_repo,write:discussion,admin:enterprise,audit_log,codespace,copilot,project,admin:gpg_key,admin:ssh_signing_key';
 
 interface AddTokenModalProps {
   open: boolean;
@@ -139,12 +152,23 @@ export function AddTokenModal({ open, onClose, onCreated, onAuthFailure }: AddTo
           )}
 
           <div className="space-y-1.5">
-            <label
-              htmlFor="github-token-input"
-              className="block text-xs font-medium text-slate-700 dark:text-slate-300"
-            >
-              Personal Access Token <span className="text-red-500">*</span>
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label
+                htmlFor="github-token-input"
+                className="block text-xs font-medium text-slate-700 dark:text-slate-300"
+              >
+                Personal Access Token <span className="text-red-500">*</span>
+              </label>
+              <a
+                href={GITHUB_QUICK_CREATE_TOKEN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-md border border-blue-200 dark:border-blue-900/60 bg-blue-50/75 dark:bg-blue-950/35 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-950/60 transition-colors"
+              >
+                <span>Tạo nhanh trên GitHub</span>
+                <ExternalLink className="h-3 w-3 shrink-0" />
+              </a>
+            </div>
             <div className="relative">
               <input
                 id="github-token-input"

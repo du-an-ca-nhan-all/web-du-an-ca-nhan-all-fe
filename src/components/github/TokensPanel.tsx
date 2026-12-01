@@ -5,6 +5,7 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  ExternalLink,
   KeyRound,
   Loader2,
   Mail,
@@ -31,7 +32,7 @@ import {
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { formatDateTime } from '../../utils/format';
-import { AddTokenModal } from './AddTokenModal';
+import { AddTokenModal, GITHUB_QUICK_CREATE_TOKEN_URL } from './AddTokenModal';
 import { ImportOrgsModal } from './ImportOrgsModal';
 import { InviteOrgMemberModal } from './InviteOrgMemberModal';
 import { OrgInvitationsModal } from './OrgInvitationsModal';
@@ -379,6 +380,17 @@ export function TokensPanel({
                 <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
               </button>
 
+              <a
+                href={GITHUB_QUICK_CREATE_TOKEN_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Mở trang tạo nhanh Personal Access Token trên GitHub với đầy đủ scopes"
+                className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+              >
+                <ExternalLink className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+                Tạo nhanh Token
+              </a>
+
               <button
                 type="button"
                 onClick={() => setAddModalOpen(true)}
@@ -429,14 +441,25 @@ export function TokensPanel({
                 : 'Thử xóa từ khóa tìm kiếm hoặc chuyển bộ lọc.'}
             </p>
             {tokens.length === 0 && !superTokenOnly && (
-              <button
-                type="button"
-                onClick={() => setAddModalOpen(true)}
-                className="cursor-pointer mt-4 inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-3.5 py-2 text-xs font-medium text-white transition-colors"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Thêm Token đầu tiên
-              </button>
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+                <a
+                  href={GITHUB_QUICK_CREATE_TOKEN_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors"
+                >
+                  <ExternalLink className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+                  Tạo nhanh trên GitHub
+                </a>
+                <button
+                  type="button"
+                  onClick={() => setAddModalOpen(true)}
+                  className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 px-3.5 py-2 text-xs font-medium text-white transition-colors"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Thêm Token đầu tiên
+                </button>
+              </div>
             )}
           </div>
         ) : (
