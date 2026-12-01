@@ -13,6 +13,7 @@ export type ModuleGroupId = 'core' | 'ecosystem';
 
 export interface AdminModuleDefinition {
   id: AdminModuleId;
+  path: string;
   group: ModuleGroupId;
   label: string;
   breadcrumb: string;
@@ -21,6 +22,8 @@ export interface AdminModuleDefinition {
   status: 'active' | 'planned';
   serviceCodeHint?: string;
 }
+
+export const DEFAULT_MODULE_ID: AdminModuleId = 'accounts';
 
 export const MODULE_GROUPS: Record<ModuleGroupId, { title: string }> = {
   core: {
@@ -39,6 +42,7 @@ export const MODULE_GROUPS: Record<ModuleGroupId, { title: string }> = {
 export const ADMIN_MODULES: AdminModuleDefinition[] = [
   {
     id: 'accounts',
+    path: '/accounts',
     group: 'core',
     label: 'Tài khoản người dùng',
     breadcrumb: 'Quản trị tài khoản / Danh sách người dùng',
@@ -48,6 +52,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
   },
   {
     id: 'roles',
+    path: '/roles',
     group: 'core',
     label: 'Danh mục Role',
     breadcrumb: 'Quản trị tài khoản / Danh mục Role theo Service',
@@ -57,6 +62,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
   },
   {
     id: 'github-upload',
+    path: '/github-upload',
     group: 'ecosystem',
     label: 'GitHub Upload',
     breadcrumb: 'Hệ sinh thái / GitHub Upload',
@@ -67,6 +73,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
   },
   {
     id: 'postgres-backup',
+    path: '/postgres-backup',
     group: 'ecosystem',
     label: 'Sao lưu PostgreSQL',
     breadcrumb: 'Hệ sinh thái / Sao lưu & Phục hồi PostgreSQL',
@@ -77,6 +84,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
   },
   {
     id: 'videos-manage',
+    path: '/videos-manage',
     group: 'ecosystem',
     label: 'Videos Manage',
     breadcrumb: 'Hệ sinh thái / Videos Manage',
@@ -87,6 +95,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
   },
   {
     id: 'connection-settings',
+    path: '/connection-settings',
     group: 'ecosystem',
     label: 'Kết nối & Phiên',
     breadcrumb: 'Hệ sinh thái / Kết nối & Phiên Super Admin',

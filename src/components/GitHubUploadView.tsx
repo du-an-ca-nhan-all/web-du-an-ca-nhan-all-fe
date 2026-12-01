@@ -18,6 +18,13 @@ import {
 } from '../api';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import {
+  buildAppUrl,
+  isModifiedLinkEvent,
+  useAppRoute,
+  type GitHubDomainFilter,
+  type GitHubSubTab,
+} from '../utils/router';
 import { BatchDefaultConfigModal } from './github/BatchDefaultConfigModal';
 import { DefaultConfigModal, type DefaultConfigTarget } from './github/DefaultConfigModal';
 import { ForkRepoModal } from './github/ForkRepoModal';
@@ -31,25 +38,76 @@ interface GitHubUploadViewProps {
   onAuthFailure: (message: string) => void;
 }
 
-type GitHubSubTab = 'repositories' | 'organizations' | 'upload' | 'root-domains' | 'tokens';
-
 export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
   const { serverConfig } = useAuth();
   const { v1, test } = useBackendClient();
   const { notify } = useToast();
+  const { route, navigate } = useAppRoute();
 
-  const [activeTab, setActiveTab] = useState<GitHubSubTab>('repositories');
+  const activeTab: GitHubSubTab = route.githubTab;
+  const selectedOrgFilter = route.githubOrg; // '' = all orgs
+  const domainFilter: GitHubDomainFilter = route.githubDomainFilter;
+  const superTokenOnly = route.githubSuperTokenOnly;
+
+  const setActiveTab = useCallback(
+    (tab: GitHubSubTab) => {
+      navigate(buildAppUrl({ moduleId: 'github-upload', githubTab: tab }));
+    },
+    [navigate]
+  );
+
+  const setSelectedOrgFilter = useCallback(
+    (org: string) => {
+      navigate(
+        buildAppUrl({
+          moduleId: 'github-upload',
+          githubTab: 'repositories',
+          githubOrg: org,
+          githubDomainFilter: domainFilter,
+        }),
+        { replace: true }
+      );
+    },
+    [navigate, domainFilter]
+  );
+
+  const setDomainFilter = useCallback(
+    (nextDomainFilter: GitHubDomainFilter) => {
+      navigate(
+        buildAppUrl({
+          moduleId: 'github-upload',
+          githubTab: 'repositories',
+          githubOrg: selectedOrgFilter,
+          githubDomainFilter: nextDomainFilter,
+        }),
+        { replace: true }
+      );
+    },
+    [navigate, selectedOrgFilter]
+  );
+
+  const setSuperTokenOnly = useCallback(
+    (nextSuperOnly: boolean) => {
+      navigate(
+        buildAppUrl({
+          moduleId: 'github-upload',
+          githubTab: 'tokens',
+          githubSuperTokenOnly: nextSuperOnly,
+        }),
+        { replace: true }
+      );
+    },
+    [navigate]
+  );
 
   // Organizations
   const [organizations, setOrganizations] = useState<OrganizationEntity[]>([]);
   const [orgsError, setOrgsError] = useState<string | null>(null);
 
-  // Repositories & filters
+  // Repositories
   const [repos, setRepos] = useState<RepositoryEntity[]>([]);
   const [reposLoading, setReposLoading] = useState(false);
   const [reposError, setReposError] = useState<string | null>(null);
-  const [selectedOrgFilter, setSelectedOrgFilter] = useState(''); // '' = all orgs
-  const [domainFilter, setDomainFilter] = useState<'all' | 'with_domain' | 'no_domain'>('all');
   const repoLoadSeqRef = useRef(0);
 
   // Root domains
@@ -61,7 +119,6 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
   const [tokens, setTokens] = useState<GitHubTokenResponse[]>([]);
   const [tokensLoading, setTokensLoading] = useState(true);
   const [tokensError, setTokensError] = useState<string | null>(null);
-  const [superTokenOnly, setSuperTokenOnly] = useState(false);
 
   // Pull domain states
   const [pullingOrg, setPullingOrg] = useState(false);
@@ -412,8 +469,14 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
         <button
           type="button"
           onClick={() => {
-            setActiveTab('repositories');
-            setDomainFilter('all');
+            navigate(
+              buildAppUrl({
+                moduleId: 'github-upload',
+                githubTab: 'repositories',
+                githubOrg: selectedOrgFilter,
+                githubDomainFilter: 'all',
+              })
+            );
           }}
           className={`cursor-pointer text-left rounded-xl border p-3.5 transition-all duration-150 ${
             activeTab === 'repositories' && domainFilter !== 'no_domain'
@@ -550,11 +613,17 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
           ).map((tab) => {
             const Icon = tab.icon;
             const active = activeTab === tab.id;
+            const href = buildAppUrl({ moduleId: 'github-upload', githubTab: tab.id });
             return (
-              <button
+              <a
                 key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
+                href={href}
+                aria-current={active ? 'page' : undefined}
+                onClick={(e) => {
+                  if (isModifiedLinkEvent(e)) return;
+                  e.preventDefault();
+                  setActiveTab(tab.id);
+                }}
                 className={`cursor-pointer inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-medium transition-colors whitespace-nowrap shrink-0 ${
                   active
                     ? 'border-blue-600 text-blue-600 dark:border-blue-400 dark:text-blue-400'
@@ -574,7 +643,7 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
                     {tab.count}
                   </span>
                 )}
-              </button>
+              </a>
             );
           })}
         </nav>
@@ -616,8 +685,13 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
           error={orgsError}
           onRefreshOrganizations={() => void loadOrganizations()}
           onJumpToOrgRepos={(org) => {
-            setSelectedOrgFilter(org);
-            setActiveTab('repositories');
+            navigate(
+              buildAppUrl({
+                moduleId: 'github-upload',
+                githubTab: 'repositories',
+                githubOrg: org,
+              })
+            );
           }}
           onAuthFailure={onAuthFailure}
         />

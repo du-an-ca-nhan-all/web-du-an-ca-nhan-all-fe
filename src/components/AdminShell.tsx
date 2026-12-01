@@ -22,6 +22,11 @@ import {
   getServiceRolesCatalog,
 } from '../services/accountApi';
 import type { AccountResponse, ServiceRolesCatalogResponse } from '../types/api';
+import {
+  buildAppUrl,
+  isModifiedLinkEvent,
+  useAppRoute,
+} from '../utils/router';
 import { AccountInspectorDrawer } from './AccountInspectorDrawer';
 import { AccountsView } from './AccountsView';
 import { ConnectionSettingsView } from './ConnectionSettingsView';
@@ -34,8 +39,10 @@ import { RolesCatalogView } from './RolesCatalogView';
 export function AdminShell() {
   const { session, serverConfig, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const { route, navigate } = useAppRoute();
 
-  const [activeModuleId, setActiveModuleId] = useState<AdminModuleId>('accounts');
+  const activeModuleId: AdminModuleId = route.moduleId;
+  const serviceFilter = route.serviceFilter;
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Shared core data loaded from the OpenAPI backend
@@ -47,10 +54,25 @@ export function AdminShell() {
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [catalogError, setCatalogError] = useState<string | null>(null);
 
-  // Cross-view filters & modals
-  const [serviceFilter, setServiceFilter] = useState<string>('all');
+  // Cross-view modals
   const [selectedAccount, setSelectedAccount] = useState<AccountResponse | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
+
+  const handleSelectModule = useCallback(
+    (moduleId: AdminModuleId) => {
+      navigate(buildAppUrl({ moduleId }));
+    },
+    [navigate]
+  );
+
+  const handleServiceFilterChange = useCallback(
+    (nextService: string) => {
+      navigate(buildAppUrl({ moduleId: 'accounts', serviceFilter: nextService }), {
+        replace: true,
+      });
+    },
+    [navigate]
+  );
 
   const handleAuthFailure = useCallback(
     (message: string) => {
@@ -122,6 +144,21 @@ export function AdminShell() {
     [activeModuleId]
   );
 
+  // Canonicalize initial/fallback URLs (e.g. "/" -> "/accounts", "/github-upload" -> "/github-upload/repositories")
+  useEffect(() => {
+    if (!route.isCanonical) {
+      navigate(buildAppUrl(route), { replace: true });
+    }
+  }, [route, navigate]);
+
+  // Keep browser document title aligned with active module
+  useEffect(() => {
+    document.title = `${activeModule.label} — Super Admin Console`;
+    return () => {
+      document.title = 'Super Admin Console — Quản trị Tài khoản & Phân quyền';
+    };
+  }, [activeModule.label]);
+
   const handleAccountUpdated = useCallback((updated: AccountResponse) => {
     setAccounts((prev) => {
       const exists = prev.some((item) => item.id === updated.id);
@@ -144,10 +181,12 @@ export function AdminShell() {
     [fetchAccounts]
   );
 
-  const handleJumpToServiceAccounts = useCallback((serviceCode: string) => {
-    setServiceFilter(serviceCode);
-    setActiveModuleId('accounts');
-  }, []);
+  const handleJumpToServiceAccounts = useCallback(
+    (serviceCode: string) => {
+      navigate(buildAppUrl({ moduleId: 'accounts', serviceFilter: serviceCode }));
+    },
+    [navigate]
+  );
 
   const handleRefreshActiveView = () => {
     if (activeModuleId === 'roles') {
@@ -191,12 +230,16 @@ export function AdminShell() {
                 {items.map((mod) => {
                   const Icon = mod.icon;
                   const active = mod.id === activeModuleId;
+                  const href = buildAppUrl({ moduleId: mod.id });
                   return (
-                    <button
+                    <a
                       key={mod.id}
-                      type="button"
-                      onClick={() => {
-                        setActiveModuleId(mod.id);
+                      href={href}
+                      aria-current={active ? 'page' : undefined}
+                      onClick={(e) => {
+                        if (isModifiedLinkEvent(e)) return;
+                        e.preventDefault();
+                        handleSelectModule(mod.id);
                         setMobileMenuOpen(false);
                       }}
                       className={`w-full flex items-center justify-between gap-2.5 rounded-lg px-2.5 py-2 text-left text-xs font-medium transition-colors whitespace-nowrap ${
@@ -214,7 +257,7 @@ export function AdminShell() {
                           Sắp tới
                         </span>
                       )}
-                    </button>
+                    </a>
                   );
                 })}
               </div>
@@ -354,7 +397,7 @@ export function AdminShell() {
                 error={accountsError}
                 knownServices={knownServices}
                 serviceFilter={serviceFilter}
-                onServiceFilterChange={setServiceFilter}
+                onServiceFilterChange={handleServiceFilterChange}
                 onSelectAccount={setSelectedAccount}
                 onOpenCreate={() => setCreateModalOpen(true)}
                 onRefresh={() => void fetchAccounts()}
@@ -391,7 +434,7 @@ export function AdminShell() {
                 accounts={accounts}
                 catalog={catalog}
                 onJumpToServiceAccounts={handleJumpToServiceAccounts}
-                onReturnToAccounts={() => setActiveModuleId('accounts')}
+                onReturnToAccounts={() => handleSelectModule('accounts')}
               />
             )}
           </div>
