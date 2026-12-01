@@ -10,6 +10,7 @@ interface GitHubOverviewStripProps {
   orgsWithAdminCount: number;
   rootDomainsCount: number;
   activeTokenCount: number;
+  problemTokenCount: number;
   tokensCount: number;
   onSelectRepositories: () => void;
   onSelectTab: (tab: GitHubSubTab) => void;
@@ -29,6 +30,7 @@ export function GitHubOverviewStrip({
   orgsWithAdminCount,
   rootDomainsCount,
   activeTokenCount,
+  problemTokenCount,
   tokensCount,
   onSelectRepositories,
   onSelectTab,
@@ -119,12 +121,20 @@ export function GitHubOverviewStrip({
           </span>
           <KeyRound className="h-3.5 w-3.5 text-slate-400" />
         </div>
-        <div className="mt-1.5 flex items-baseline gap-2">
+        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
           <span className="font-mono text-xl font-bold tabular-nums text-slate-900 dark:text-slate-50">
             {activeTokenCount}
             <span className="text-xs font-normal text-slate-400">/{tokensCount}</span>
           </span>
-          <span className="text-[11px] text-emerald-600 dark:text-emerald-400">đang hoạt động</span>
+          {problemTokenCount > 0 ? (
+            <span className="text-[11px] font-medium text-red-600 dark:text-red-400">
+              {problemTokenCount} có vấn đề
+            </span>
+          ) : (
+            <span className="text-[11px] text-emerald-600 dark:text-emerald-400">
+              đang bật
+            </span>
+          )}
         </div>
       </button>
     </div>

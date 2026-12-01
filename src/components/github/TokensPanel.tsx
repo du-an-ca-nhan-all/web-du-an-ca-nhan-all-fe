@@ -17,7 +17,17 @@ import {
 import { TokenCard } from './tokens/TokenCard';
 import { TokensEmptyState } from './tokens/TokensEmptyState';
 import { TokensToolbar } from './tokens/TokensToolbar';
+import {
+  ACCOUNT_STATUS_ORDER,
+  getAccountStatusMeta,
+  isProblemAccountStatus,
+  matchesAccountStatusFilter,
+  normalizeAccountStatus,
+  type AccountStatusFilter,
+  type AccountStatusValue,
+} from './tokens/tokenAccountStatus';
 import { useTokensActions } from './tokens/useTokensActions';
+import { useTokenStatusCheck } from './tokens/useTokenStatusCheck';
 
 interface TokensPanelProps {
   tokens: GitHubTokenResponse[];
@@ -46,6 +56,7 @@ export function TokensPanel({
 }: TokensPanelProps) {
   const [addModalOpen, setAddModalOpen] = useState(false);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<AccountStatusFilter>('ALL');
   const [importTargetToken, setImportTargetToken] = useState<GitHubTokenResponse | null>(null);
   const [inviteFromToken, setInviteFromToken] = useState<GitHubTokenResponse | null>(null);
   const [invitationsTargetToken, setInvitationsTargetToken] =
@@ -90,14 +101,53 @@ export function TokensPanel({
     [tokens]
   );
 
+  const {
+    checkingStatusId,
+    batchStatusProgress,
+    checkingAllStatuses,
+    statusCheckResults,
+    statusError,
+    handleCheckStatus,
+    handleCheckAllStatuses,
+    dismissStatusResult,
+  } = useTokenStatusCheck({
+    onRefresh,
+    onAuthFailure,
+  });
+
+  const { statusCounts, problemCount } = useMemo(() => {
+    const counts = Object.fromEntries(
+      ACCOUNT_STATUS_ORDER.map((statusKey) => [statusKey, 0])
+    ) as Record<AccountStatusValue, number>;
+    let problems = 0;
+
+    for (const item of tokens) {
+      const effectiveStatus = item.id
+        ? statusCheckResults[item.id]?.accountStatus ?? item.accountStatus
+        : item.accountStatus;
+      const normalized = normalizeAccountStatus(effectiveStatus);
+      counts[normalized] = (counts[normalized] ?? 0) + 1;
+      if (isProblemAccountStatus(normalized)) problems += 1;
+    }
+
+    return { statusCounts: counts, problemCount: problems };
+  }, [tokens, statusCheckResults]);
+
   const visibleTokens = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return tokens;
     return tokens.filter((item) => {
-      const hay = `${item.id ?? ''} ${item.accountUsername ?? ''} ${item.accountName ?? ''} ${item.accountEmail ?? ''} ${item.tokenPreview ?? ''} ${item.description ?? ''}`.toLowerCase();
+      const effectiveStatus = item.id
+        ? statusCheckResults[item.id]?.accountStatus ?? item.accountStatus
+        : item.accountStatus;
+      if (!matchesAccountStatusFilter(effectiveStatus, statusFilter)) {
+        return false;
+      }
+      if (!q) return true;
+      const statusMeta = getAccountStatusMeta(effectiveStatus);
+      const hay = `${item.id ?? ''} ${item.accountUsername ?? ''} ${item.accountName ?? ''} ${item.accountEmail ?? ''} ${item.tokenPreview ?? ''} ${item.description ?? ''} ${statusMeta.value} ${statusMeta.label}`.toLowerCase();
       return hay.includes(q);
     });
-  }, [tokens, search]);
+  }, [tokens, search, statusFilter, statusCheckResults]);
 
   const {
     updatingId,
@@ -121,6 +171,8 @@ export function TokensPanel({
     onTokenOrgsChecked: handleTokenOrgsChecked,
   });
 
+  const combinedError = actionError || statusError || error;
+
   return (
     <>
       <section className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A]">
@@ -129,21 +181,29 @@ export function TokensPanel({
           onSearchChange={setSearch}
           superTokenOnly={superTokenOnly}
           onSuperTokenOnlyChange={onSuperTokenOnlyChange}
+          statusFilter={statusFilter}
+          onStatusFilterChange={setStatusFilter}
+          statusCounts={statusCounts}
+          problemCount={problemCount}
+          visibleTokenCount={visibleTokens.length}
           superTokenCount={superTokens.length}
           checkingAllSuperTokens={checkingAllSuperTokens}
+          checkingAllStatuses={checkingAllStatuses}
+          batchStatusProgress={batchStatusProgress}
           loading={loading}
           onCheckAllSuperTokens={() => void handleCheckAllSuperTokens()}
+          onCheckAllStatuses={() => void handleCheckAllStatuses(visibleTokens)}
           onRefresh={onRefresh}
           onOpenAddModal={() => setAddModalOpen(true)}
         />
 
-        {(error || actionError) && (
+        {combinedError && (
           <div
             role="alert"
             className="mx-5 my-4 flex items-start gap-2 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50/75 dark:bg-red-950/35 px-3.5 py-2.5 text-xs text-red-800 dark:text-red-300"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{actionError || error}</span>
+            <span>{combinedError}</span>
           </div>
         )}
 
@@ -172,10 +232,13 @@ export function TokensPanel({
                   item={item}
                   isUpdating={updatingId === id}
                   isSyncing={syncingId === id}
+                  isCheckingStatus={checkingStatusId === id}
+                  isBatchBusy={checkingAllStatuses}
                   isDeleting={deletingId === id}
                   isConfirming={confirmDeleteId === id}
                   copiedId={copiedId}
                   cachedAccess={id ? accessCheckCaches[id] : undefined}
+                  statusCheckResult={id ? statusCheckResults[id] : undefined}
                   pendingInvitationCount={id ? pendingInvitationCounts[id] : undefined}
                   onCopyId={(tokenId) => void handleCopyId(tokenId)}
                   onToggleFlags={(next) => void handleToggleFlags(item, next)}
@@ -183,6 +246,8 @@ export function TokensPanel({
                   onInviteMember={() => setInviteFromToken(item)}
                   onOpenInvitations={() => setInvitationsTargetToken(item)}
                   onCheckAccess={() => setAccessCheckTargetToken(item)}
+                  onCheckStatus={() => void handleCheckStatus(item)}
+                  onDismissStatusResult={() => id && dismissStatusResult(id)}
                   onSyncAccount={() => void handleSyncAccount(item)}
                   onRequestDelete={() => setConfirmDeleteId(id)}
                   onConfirmDelete={() => void handleDelete(item)}

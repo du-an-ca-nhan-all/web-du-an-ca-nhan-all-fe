@@ -6,6 +6,7 @@ import { OrganizationsPanel } from './github/OrganizationsPanel';
 import { RepositoriesPanel } from './github/RepositoriesPanel';
 import { RootDomainsPanel } from './github/RootDomainsPanel';
 import { TokensPanel } from './github/TokensPanel';
+import { isProblemAccountStatus } from './github/tokens/tokenAccountStatus';
 import { UploadFilePanel } from './github/UploadFilePanel';
 import { GitHubOverviewStrip } from './github/workspace/GitHubOverviewStrip';
 import { GitHubSubNav } from './github/workspace/GitHubSubNav';
@@ -74,6 +75,9 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
 
   const noDomainCount = repos.filter((r) => !r.domain?.trim()).length;
   const activeTokenCount = tokens.filter((t) => t.isActive).length;
+  const problemTokenCount = tokens.filter((t) =>
+    isProblemAccountStatus(t.accountStatus)
+  ).length;
   const orgsWithAdminCount = organizations.filter((o) =>
     (o.ownerAccountUsernames ?? []).some(
       (m) => (m.role || '').trim().toLowerCase() === 'admin'
@@ -92,6 +96,7 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
         orgsWithAdminCount={orgsWithAdminCount}
         rootDomainsCount={rootDomains.length}
         activeTokenCount={activeTokenCount}
+        problemTokenCount={problemTokenCount}
         tokensCount={tokens.length}
         onSelectRepositories={selectRepositoriesAllDomains}
         onSelectTab={setActiveTab}

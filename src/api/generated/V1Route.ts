@@ -39,6 +39,7 @@ import {
   GitHubRepoDefaultConfigResponse,
   GitHubRootDomainRequest,
   GitHubSquashCommitsResponse,
+  GitHubTokenAccountStatusResponse,
   GitHubTokenCreateRequest,
   GitHubTokenOrgAccessCheckResponse,
   GitHubTokenRepoAccessCheckResponse,
@@ -143,6 +144,25 @@ export namespace V1 {
     export type RequestBody = never;
     export type RequestHeaders = {};
     export type ResponseBody = CategoryServiceModel[];
+  }
+
+  /**
+   * @description Gọi GitHub API (/user và kiểm tra profile công khai /users/{username}) để xác định trạng thái account (ACTIVE, LOCKED, INVALID_TOKEN, RATE_LIMITED, FORBIDDEN, ERROR) và cập nhật cột account_status trong bảng github_upload.tokens. Yêu cầu quyền SUPER_ADMIN.
+   * @tags github-upload
+   * @name CheckAccountStatus
+   * @summary Kiểm tra trạng thái GitHub account của token
+   * @request POST:/v1/github/tokens/{id}/check-status
+   * @secure
+   */
+  export namespace CheckAccountStatus {
+    export type RequestParams = {
+      /** ID ngẫu nhiên (UUID) của token cần kiểm tra trạng thái account */
+      id: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubTokenAccountStatusResponse;
   }
 
   /**

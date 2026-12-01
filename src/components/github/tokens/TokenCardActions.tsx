@@ -1,4 +1,5 @@
 import {
+  Activity,
   Building2,
   Loader2,
   Mail,
@@ -12,6 +13,7 @@ interface TokenCardActionsProps {
   id: string;
   isBusy: boolean;
   isSyncing: boolean;
+  isCheckingStatus: boolean;
   isDeleting: boolean;
   isConfirming: boolean;
   pendingInvitationCount?: number;
@@ -19,6 +21,7 @@ interface TokenCardActionsProps {
   onInviteMember: () => void;
   onOpenInvitations: () => void;
   onCheckAccess: () => void;
+  onCheckStatus: () => void;
   onSyncAccount: () => void;
   onRequestDelete: () => void;
   onConfirmDelete: () => void;
@@ -29,6 +32,7 @@ export function TokenCardActions({
   id,
   isBusy,
   isSyncing,
+  isCheckingStatus,
   isDeleting,
   isConfirming,
   pendingInvitationCount,
@@ -36,6 +40,7 @@ export function TokenCardActions({
   onInviteMember,
   onOpenInvitations,
   onCheckAccess,
+  onCheckStatus,
   onSyncAccount,
   onRequestDelete,
   onConfirmDelete,
@@ -87,6 +92,21 @@ export function TokenCardActions({
         >
           <ShieldCheck className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
           Kiểm tra quyền
+        </button>
+
+        <button
+          type="button"
+          disabled={isBusy || !id}
+          onClick={onCheckStatus}
+          title="Kiểm tra trạng thái tài khoản GitHub (ACTIVE, LOCKED, INVALID_TOKEN...)"
+          className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors"
+        >
+          {isCheckingStatus ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-teal-600 dark:text-teal-400" />
+          ) : (
+            <Activity className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
+          )}
+          {isCheckingStatus ? 'Đang kiểm tra...' : 'Kiểm tra status'}
         </button>
 
         <button

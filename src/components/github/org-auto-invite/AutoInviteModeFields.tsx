@@ -1,5 +1,9 @@
 import { KeyRound, Users } from 'lucide-react';
 import type { GitHubTokenResponse } from '../../../api';
+import {
+  getAccountStatusMeta,
+  isProblemAccountStatus,
+} from '../tokens/tokenAccountStatus';
 import type { TargetMode } from './types';
 
 interface AutoInviteModeFieldsProps {
@@ -67,13 +71,19 @@ export function AutoInviteModeFields({
           aria-label="Chọn token đích cần mời"
           className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#090D16] px-3 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 focus:border-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30 disabled:opacity-60"
         >
-          {candidateTokens.map((t) => (
-            <option key={t.id} value={t.id || ''}>
-              {t.accountUsername ? `@${t.accountUsername}` : 'Chưa đồng bộ'}
-              {t.tokenPreview ? ` (${t.tokenPreview})` : ''}
-              {t.isSuperToken ? ' · Super Token' : ''}
-            </option>
-          ))}
+          {candidateTokens.map((t) => {
+            const problemStatus = isProblemAccountStatus(t.accountStatus)
+              ? getAccountStatusMeta(t.accountStatus).label
+              : null;
+            return (
+              <option key={t.id} value={t.id || ''}>
+                {t.accountUsername ? `@${t.accountUsername}` : 'Chưa đồng bộ'}
+                {t.tokenPreview ? ` (${t.tokenPreview})` : ''}
+                {t.isSuperToken ? ' · Super Token' : ''}
+                {problemStatus ? ` · [${problemStatus}]` : ''}
+              </option>
+            );
+          })}
         </select>
       ) : (
         <input

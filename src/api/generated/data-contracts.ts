@@ -164,6 +164,11 @@ export interface CategoryUpsertRequest {
   totalUse?: string;
 }
 
+export interface CheckAccountStatusParams {
+  /** ID ngẫu nhiên (UUID) của token cần kiểm tra trạng thái account */
+  id: string;
+}
+
 export interface CheckTokenOrgAccessParams {
   /** ID ngẫu nhiên (UUID) của token cần kiểm tra */
   id: string;
@@ -1153,6 +1158,96 @@ export interface GitHubSquashCommitsResponse {
   rootCommitSha?: string;
 }
 
+export interface GitHubTokenAccountStatusResponse {
+  /**
+   * Trạng thái tài khoản sau khi kiểm tra và đã lưu vào DB
+   * @example "ACTIVE"
+   */
+  accountStatus?: GitHubTokenAccountStatusResponseAccountStatusEnum;
+  /**
+   * GitHub username (login)
+   * @example "octocat"
+   */
+  accountUsername?: string;
+  /**
+   * Thời điểm thực hiện kiểm tra
+   * @format date-time
+   */
+  checkedAt?: string;
+  /**
+   * GitHub numeric user ID của tài khoản sở hữu token
+   * @format int64
+   * @example 583231
+   */
+  githubAccountId?: number;
+  /**
+   * HTTP status trả về từ GitHub API trong quá trình kiểm tra
+   * @format int32
+   * @example 200
+   */
+  httpStatus?: number;
+  /**
+   * ID ngẫu nhiên (UUID) của token được kiểm tra
+   * @example "550e8400-e29b-41d4-a716-446655440000"
+   */
+  id?: string;
+  /**
+   * Token có đang active trong hệ thống hay không
+   * @example true
+   */
+  isActive?: boolean;
+  /**
+   * Token có đang được đánh dấu là super token hay không
+   * @example true
+   */
+  isSuperToken?: boolean;
+  /** Chi tiết kết quả kiểm tra trạng thái tài khoản */
+  message?: string;
+  /**
+   * Trạng thái tài khoản trước khi kiểm tra
+   * @example "UNKNOWN"
+   */
+  previousAccountStatus?: GitHubTokenAccountStatusResponsePreviousAccountStatusEnum;
+  /**
+   * Chuỗi token đã che bớt ký tự
+   * @example "ghp_****R1pr"
+   */
+  tokenPreview?: string;
+  /**
+   * Tài khoản có hoạt động bình thường để sử dụng hay không
+   * @example true
+   */
+  usable?: boolean;
+}
+
+/**
+ * Trạng thái tài khoản sau khi kiểm tra và đã lưu vào DB
+ * @example "ACTIVE"
+ */
+export enum GitHubTokenAccountStatusResponseAccountStatusEnum {
+  UNKNOWN = "UNKNOWN",
+  ACTIVE = "ACTIVE",
+  LOCKED = "LOCKED",
+  INVALID_TOKEN = "INVALID_TOKEN",
+  RATE_LIMITED = "RATE_LIMITED",
+  FORBIDDEN = "FORBIDDEN",
+  ERROR = "ERROR",
+}
+
+/**
+ * Trạng thái tài khoản trước khi kiểm tra
+ * @example "UNKNOWN"
+ */
+export enum GitHubTokenAccountStatusResponsePreviousAccountStatusEnum {
+  UNKNOWN = "UNKNOWN",
+  ACTIVE = "ACTIVE",
+  LOCKED = "LOCKED",
+  INVALID_TOKEN = "INVALID_TOKEN",
+  RATE_LIMITED = "RATE_LIMITED",
+  FORBIDDEN = "FORBIDDEN",
+  ERROR = "ERROR",
+}
+
 export interface GitHubTokenCreateRequest {
   /**
    * Đánh dấu là super token (có quyền truy cập toàn bộ repository). Có thể có nhiều super token.
@@ -1255,6 +1350,11 @@ export interface GitHubTokenResponse {
    */
   accountName?: string;
   /**
+   * Trạng thái tài khoản GitHub (ACTIVE, LOCKED, INVALID_TOKEN, RATE_LIMITED, FORBIDDEN, ERROR, UNKNOWN)
+   * @example "ACTIVE"
+   */
+  accountStatus?: GitHubTokenResponseAccountStatusEnum;
+  /**
    * Loại tài khoản GitHub (User, Organization, Bot)
    * @example "User"
    */
@@ -1307,6 +1407,20 @@ export interface GitHubTokenResponse {
    * @format date-time
    */
   updatedAt?: string;
+}
+
+/**
+ * Trạng thái tài khoản GitHub (ACTIVE, LOCKED, INVALID_TOKEN, RATE_LIMITED, FORBIDDEN, ERROR, UNKNOWN)
+ * @example "ACTIVE"
+ */
+export enum GitHubTokenResponseAccountStatusEnum {
+  UNKNOWN = "UNKNOWN",
+  ACTIVE = "ACTIVE",
+  LOCKED = "LOCKED",
+  INVALID_TOKEN = "INVALID_TOKEN",
+  RATE_LIMITED = "RATE_LIMITED",
+  FORBIDDEN = "FORBIDDEN",
+  ERROR = "ERROR",
 }
 
 export interface GitHubTokenUpdateRequest {

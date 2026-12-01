@@ -18,6 +18,7 @@ import {
   AutoJoinOrganizationParams,
   CategoryServiceModel,
   CategoryUpsertRequest,
+  CheckAccountStatusParams,
   CheckTokenOrgAccessParams,
   CheckTokenRepoAccessParams,
   ConfigureDefaultRepoParams,
@@ -70,6 +71,7 @@ import {
   GitHubRepoDefaultConfigResponse,
   GitHubRootDomainRequest,
   GitHubSquashCommitsResponse,
+  GitHubTokenAccountStatusResponse,
   GitHubTokenCreateRequest,
   GitHubTokenOrgAccessCheckResponse,
   GitHubTokenRepoAccessCheckResponse,
@@ -192,6 +194,25 @@ export class V1<SecurityDataType = unknown> {
     this.http.request<CategoryServiceModel[], any>({
       path: `/v1/api/video_sex_remote_gitlab_db/categorys`,
       method: "GET",
+      ...params,
+    });
+  /**
+   * @description Gọi GitHub API (/user và kiểm tra profile công khai /users/{username}) để xác định trạng thái account (ACTIVE, LOCKED, INVALID_TOKEN, RATE_LIMITED, FORBIDDEN, ERROR) và cập nhật cột account_status trong bảng github_upload.tokens. Yêu cầu quyền SUPER_ADMIN.
+   *
+   * @tags github-upload
+   * @name CheckAccountStatus
+   * @summary Kiểm tra trạng thái GitHub account của token
+   * @request POST:/v1/github/tokens/{id}/check-status
+   * @secure
+   */
+  checkAccountStatus = (
+    { id }: CheckAccountStatusParams,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<GitHubTokenAccountStatusResponse, any>({
+      path: `/v1/github/tokens/${id}/check-status`,
+      method: "POST",
+      secure: true,
       ...params,
     });
   /**

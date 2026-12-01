@@ -6,20 +6,30 @@ import {
   Shield,
   ShieldAlert,
 } from 'lucide-react';
-import type { GitHubTokenResponse } from '../../../api';
+import type {
+  GitHubTokenAccountStatusResponse,
+  GitHubTokenResponse,
+} from '../../../api';
 import { formatDateTime } from '../../../utils/format';
 import type { TokenAccessCheckCache } from '../TokenAccessCheckModal';
 import { hasOrgAdminAccess } from '../token-access-check/utils';
+import {
+  TokenAccountStatusBadge,
+  TokenStatusCheckBanner,
+} from './tokenAccountStatus';
 import { TokenCardActions } from './TokenCardActions';
 
 interface TokenCardProps {
   item: GitHubTokenResponse;
   isUpdating: boolean;
   isSyncing: boolean;
+  isCheckingStatus: boolean;
+  isBatchBusy: boolean;
   isDeleting: boolean;
   isConfirming: boolean;
   copiedId: string | null;
   cachedAccess?: TokenAccessCheckCache;
+  statusCheckResult?: GitHubTokenAccountStatusResponse;
   pendingInvitationCount?: number;
   onCopyId: (id: string) => void;
   onToggleFlags: (next: { isActive?: boolean; isSuperToken?: boolean }) => void;
@@ -27,6 +37,8 @@ interface TokenCardProps {
   onInviteMember: () => void;
   onOpenInvitations: () => void;
   onCheckAccess: () => void;
+  onCheckStatus: () => void;
+  onDismissStatusResult: () => void;
   onSyncAccount: () => void;
   onRequestDelete: () => void;
   onConfirmDelete: () => void;
@@ -37,10 +49,13 @@ export function TokenCard({
   item,
   isUpdating,
   isSyncing,
+  isCheckingStatus,
+  isBatchBusy,
   isDeleting,
   isConfirming,
   copiedId,
   cachedAccess,
+  statusCheckResult,
   pendingInvitationCount,
   onCopyId,
   onToggleFlags,
@@ -48,13 +63,18 @@ export function TokenCard({
   onInviteMember,
   onOpenInvitations,
   onCheckAccess,
+  onCheckStatus,
+  onDismissStatusResult,
   onSyncAccount,
   onRequestDelete,
   onConfirmDelete,
   onCancelDelete,
 }: TokenCardProps) {
   const id = item.id || '';
-  const isBusy = isUpdating || isSyncing || isDeleting;
+  const isBusy =
+    isUpdating || isSyncing || isCheckingStatus || isDeleting || isBatchBusy;
+  const effectiveAccountStatus =
+    statusCheckResult?.accountStatus ?? item.accountStatus;
   const checkedOrgs = cachedAccess ? Object.values(cachedAccess.orgs) : [];
   const checkedRepos = cachedAccess ? Object.values(cachedAccess.repos) : [];
   const hasCachedAccess = checkedOrgs.length > 0 || checkedRepos.length > 0;
@@ -81,6 +101,7 @@ export function TokenCard({
                 {item.tokenPreview}
               </span>
             )}
+            <TokenAccountStatusBadge status={effectiveAccountStatus} />
           </div>
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
@@ -109,6 +130,13 @@ export function TokenCard({
               </span>
             )}
           </div>
+
+          {statusCheckResult && (
+            <TokenStatusCheckBanner
+              result={statusCheckResult}
+              onDismiss={onDismissStatusResult}
+            />
+          )}
 
           {hasCachedAccess && (
             <button
@@ -179,6 +207,7 @@ export function TokenCard({
         id={id}
         isBusy={isBusy}
         isSyncing={isSyncing}
+        isCheckingStatus={isCheckingStatus}
         isDeleting={isDeleting}
         isConfirming={isConfirming}
         pendingInvitationCount={pendingInvitationCount}
@@ -186,6 +215,7 @@ export function TokenCard({
         onInviteMember={onInviteMember}
         onOpenInvitations={onOpenInvitations}
         onCheckAccess={onCheckAccess}
+        onCheckStatus={onCheckStatus}
         onSyncAccount={onSyncAccount}
         onRequestDelete={onRequestDelete}
         onConfirmDelete={onConfirmDelete}
