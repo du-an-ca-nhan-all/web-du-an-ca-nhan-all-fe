@@ -103,7 +103,19 @@ export function generateStrongPassword(length = 14): string {
 const REPO_NAME_ALPHABET =
   'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
+function formatRepoTimestampPrefix(now = new Date()): string {
+  const year = String(now.getFullYear());
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  const hours = String(now.getHours()).padStart(2, '0');
+  const minutes = String(now.getMinutes()).padStart(2, '0');
+  const seconds = String(now.getSeconds()).padStart(2, '0');
+  const millis = String(now.getMilliseconds()).padStart(3, '0');
+  return `${year}${month}${day}${hours}${minutes}${seconds}${millis}`;
+}
+
 export function generateRandomRepoName(length = 16): string {
+  const prefix = formatRepoTimestampPrefix();
   const result: string[] = [];
   if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
     const bytes = new Uint32Array(length);
@@ -111,14 +123,14 @@ export function generateRandomRepoName(length = 16): string {
     for (let i = 0; i < length; i += 1) {
       result.push(REPO_NAME_ALPHABET[bytes[i] % REPO_NAME_ALPHABET.length]);
     }
-    return result.join('');
+    return `${prefix}${result.join('')}`;
   }
 
   for (let i = 0; i < length; i += 1) {
     const idx = Math.floor(Math.random() * REPO_NAME_ALPHABET.length);
     result.push(REPO_NAME_ALPHABET[idx]);
   }
-  return result.join('');
+  return `${prefix}-${result.join('')}`;
 }
 
 export function formatFileSize(bytes?: number | null): string {

@@ -158,7 +158,7 @@ export function ForkRepoFormFields({
             disabled={submitting}
             value={repoName}
             onChange={(e) => onChangeRepoName(e.target.value)}
-            placeholder="Để trống để tự sinh tên ngẫu nhiên (16 ký tự)"
+            placeholder="Để trống để tự sinh tên (yyyyMMddHHmmssSSS-random)"
             className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#090D16] pl-3 pr-24 py-2 font-mono text-xs text-slate-900 dark:text-slate-100 placeholder:font-sans placeholder:text-slate-400 focus:border-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30 disabled:opacity-60"
           />
           <button
