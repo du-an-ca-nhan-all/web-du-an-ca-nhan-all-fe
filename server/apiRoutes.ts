@@ -77,8 +77,6 @@ export function registerApiRoutes(app: Express): void {
           signal: controller.signal,
         });
 
-        clearTimeout(timeoutId);
-
         const contentType = upstreamResponse.headers.get('content-type');
         if (contentType) {
           res.setHeader('Content-Type', contentType);
@@ -100,7 +98,6 @@ export function registerApiRoutes(app: Express): void {
         const responseBuffer = Buffer.from(await upstreamResponse.arrayBuffer());
         res.send(responseBuffer);
       } catch (err: unknown) {
-        clearTimeout(timeoutId);
         const isAbort = err instanceof Error && err.name === 'AbortError';
         const detail = err instanceof Error ? err.message : 'Unknown network error';
         res.status(isAbort ? 504 : 502).json({
@@ -109,6 +106,8 @@ export function registerApiRoutes(app: Express): void {
             : `Không thể kết nối tới máy chủ API (${baseUrl}). Vui lòng kiểm tra URL hoặc trạng thái backend.`,
           detail,
         });
+      } finally {
+        clearTimeout(timeoutId);
       }
     }
   );

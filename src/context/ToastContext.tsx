@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
@@ -19,8 +19,22 @@ const ToastContext = createContext<ToastContextValue | null>(null);
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
+  const timersRef = useRef<Map<number, number>>(new Map());
+
+  useEffect(() => {
+    const timers = timersRef.current;
+    return () => {
+      timers.forEach((timerId) => window.clearTimeout(timerId));
+      timers.clear();
+    };
+  }, []);
 
   const dismiss = useCallback((id: number) => {
+    const existingTimer = timersRef.current.get(id);
+    if (existingTimer !== undefined) {
+      window.clearTimeout(existingTimer);
+      timersRef.current.delete(id);
+    }
     setItems((prev) => prev.filter((item) => item.id !== id));
   }, []);
 
@@ -28,9 +42,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     (toast: Omit<ToastItem, 'id'>) => {
       const id = Date.now() + Math.floor(Math.random() * 1000);
       setItems((prev) => [...prev.slice(-3), { ...toast, id }]);
-      window.setTimeout(() => {
+      const timerId = window.setTimeout(() => {
+        timersRef.current.delete(id);
         setItems((prev) => prev.filter((item) => item.id !== id));
       }, 4500);
+      timersRef.current.set(id, timerId);
     },
     []
   );

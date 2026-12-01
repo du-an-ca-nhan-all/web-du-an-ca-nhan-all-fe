@@ -14,6 +14,8 @@ import {
 import { ApiClientError, executeApi, useBackendClient } from '../../api';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { isAuthApiError } from '../../utils/github';
 
 export const GITHUB_QUICK_CREATE_TOKEN_URL =
   'https://github.com/settings/tokens/new?description=github_upload&default_expires_in=none&scopes=repo,workflow,write:packages,delete:packages,admin:org,admin:public_key,admin:repo_hook,admin:org_hook,gist,notifications,user,delete_repo,write:discussion,admin:enterprise,audit_log,codespace,copilot,project,admin:gpg_key,admin:ssh_signing_key';
@@ -44,14 +46,7 @@ export function AddTokenModal({ open, onClose, onCreated, onAuthFailure }: AddTo
     setError(null);
   }, [open]);
 
-  useEffect(() => {
-    if (!open) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !creating) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [open, creating, onClose]);
+  useEscapeKey(open && !creating, onClose);
 
   if (!open) return null;
 
@@ -84,7 +79,7 @@ export function AddTokenModal({ open, onClose, onCreated, onAuthFailure }: AddTo
       onCreated();
       onClose();
     } catch (err) {
-      if (err instanceof ApiClientError && (err.status === 401 || err.status === 403)) {
+      if (isAuthApiError(err)) {
         onAuthFailure(err.message);
         return;
       }

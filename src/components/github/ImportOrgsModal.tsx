@@ -1,25 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import {
-  AlertCircle,
-  Building2,
-  CheckCircle2,
-  Download,
-  ExternalLink,
-  Loader2,
-  RefreshCw,
-  Search,
-  X,
-} from 'lucide-react';
-import {
-  ApiClientError,
-  executeApi,
-  useBackendClient,
-  type GitHubAccessibleOrgResponse,
-  type GitHubImportOrganizationsResponse,
-  type GitHubTokenResponse,
+import { AlertCircle, Building2, Download, Loader2, X } from 'lucide-react';
+import type {
+  GitHubImportOrganizationsResponse,
+  GitHubTokenResponse,
 } from '../../api';
-import { useAuth } from '../../context/AuthContext';
-import { useToast } from '../../context/ToastContext';
+import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { ImportOrgListItem } from './import-orgs/ImportOrgListItem';
+import { ImportOrgsToolbar } from './import-orgs/ImportOrgsToolbar';
+import { ImportResultSummary } from './import-orgs/ImportResultSummary';
+import { useImportOrgs } from './import-orgs/useImportOrgs';
 
 interface ImportOrgsModalProps {
   token: GitHubTokenResponse | null;
@@ -28,179 +16,41 @@ interface ImportOrgsModalProps {
   onAuthFailure: (message: string) => void;
 }
 
-type OrgImportFilter = 'all' | 'not_imported' | 'imported';
-
 export function ImportOrgsModal({
   token,
   onClose,
   onImported,
   onAuthFailure,
 }: ImportOrgsModalProps) {
-  const { serverConfig } = useAuth();
-  const { v1 } = useBackendClient();
-  const { notify } = useToast();
+  const {
+    orgs,
+    loading,
+    error,
+    search,
+    setSearch,
+    filter,
+    setFilter,
+    selectedOrgs,
+    importing,
+    importError,
+    importResult,
+    unimportedOrgs,
+    importedCount,
+    visibleOrgs,
+    loadAccessibleOrgs,
+    toggleOrg,
+    handleSelectAllVisibleUnimported,
+    handleClearSelection,
+    handleImport,
+  } = useImportOrgs({
+    token,
+    onImported,
+    onAuthFailure,
+  });
 
-  const [orgs, setOrgs] = useState<GitHubAccessibleOrgResponse[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const [search, setSearch] = useState('');
-  const [filter, setFilter] = useState<OrgImportFilter>('all');
-  const [selectedOrgs, setSelectedOrgs] = useState<Set<string>>(new Set());
-
-  const [importing, setImporting] = useState(false);
-  const [importError, setImportError] = useState<string | null>(null);
-  const [importResult, setImportResult] = useState<GitHubImportOrganizationsResponse | null>(null);
-
-  const tokenId = token?.id || '';
-
-  const loadAccessibleOrgs = useCallback(async () => {
-    if (!tokenId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const list = await executeApi(
-        v1.getAccessibleOrganizations({ id: encodeURIComponent(tokenId) }),
-        serverConfig.useProxy
-      );
-      const safeList = Array.isArray(list) ? list : [];
-      setOrgs(safeList);
-      setSelectedOrgs((prev) => {
-        const next = new Set<string>();
-        const unimportedSlugs = new Set(
-          safeList.filter((o) => o.org && !o.imported).map((o) => o.org!)
-        );
-        prev.forEach((slug) => {
-          if (unimportedSlugs.has(slug)) next.add(slug);
-        });
-        return next;
-      });
-    } catch (err) {
-      if (err instanceof ApiClientError && (err.status === 401 || err.status === 403)) {
-        onAuthFailure(err.message);
-        return;
-      }
-      setError(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể tải danh sách GitHub organizations từ token này.'
-      );
-      setOrgs([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [tokenId, v1, serverConfig.useProxy, onAuthFailure]);
-
-  useEffect(() => {
-    if (!token) return;
-    setSearch('');
-    setFilter('all');
-    setSelectedOrgs(new Set());
-    setImportError(null);
-    setImportResult(null);
-    void loadAccessibleOrgs();
-  }, [token, loadAccessibleOrgs]);
-
-  useEffect(() => {
-    if (!token) return;
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !importing) onClose();
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [token, importing, onClose]);
-
-  const unimportedOrgs = useMemo(
-    () => orgs.filter((o) => Boolean(o.org) && !o.imported),
-    [orgs]
-  );
-
-  const importedCount = orgs.length - unimportedOrgs.length;
-
-  const visibleOrgs = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return orgs.filter((item) => {
-      if (filter === 'imported' && !item.imported) return false;
-      if (filter === 'not_imported' && item.imported) return false;
-      if (q) {
-        const hay = `${item.org ?? ''} ${item.name ?? ''} ${item.description ?? ''} ${item.githubOrgId ?? ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-  }, [orgs, search, filter]);
+  useEscapeKey(Boolean(token) && !importing, onClose);
 
   if (!token) return null;
-
-  const toggleOrg = (slug: string) => {
-    setSelectedOrgs((prev) => {
-      const next = new Set(prev);
-      if (next.has(slug)) next.delete(slug);
-      else next.add(slug);
-      return next;
-    });
-  };
-
-  const handleSelectAllVisibleUnimported = () => {
-    setSelectedOrgs((prev) => {
-      const next = new Set(prev);
-      visibleOrgs.forEach((o) => {
-        if (o.org && !o.imported) next.add(o.org);
-      });
-      return next;
-    });
-  };
-
-  const handleClearSelection = () => {
-    setSelectedOrgs(new Set());
-  };
-
-  const handleImport = async () => {
-    if (!tokenId || selectedOrgs.size === 0) return;
-    setImporting(true);
-    setImportError(null);
-    setImportResult(null);
-
-    try {
-      const result = await executeApi(
-        v1.importSelectedOrganizations(
-          { id: encodeURIComponent(tokenId) },
-          { orgs: Array.from(selectedOrgs) }
-        ),
-        serverConfig.useProxy
-      );
-      setImportResult(result);
-      setSelectedOrgs(new Set());
-
-      const newlyImported = result.importedCount ?? result.imported?.length ?? 0;
-      const skipped = result.skippedCount ?? 0;
-      const notAccessible = result.notAccessibleCount ?? 0;
-
-      notify({
-        tone: newlyImported > 0 ? 'success' : 'info',
-        title: `Import Organization hoàn tất (${newlyImported} mới)`,
-        description:
-          skipped > 0 || notAccessible > 0
-            ? `Bỏ qua đã tồn tại: ${skipped} · Không có quyền: ${notAccessible}`
-            : `Đã đồng bộ vào bảng organizations.`,
-      });
-
-      onImported(result);
-      void loadAccessibleOrgs();
-    } catch (err) {
-      if (err instanceof ApiClientError && (err.status === 401 || err.status === 403)) {
-        onAuthFailure(err.message);
-        return;
-      }
-      setImportError(
-        err instanceof ApiClientError
-          ? err.message
-          : 'Không thể import các organization đã chọn.'
-      );
-    } finally {
-      setImporting(false);
-    }
-  };
 
   const tokenLabel = token.accountUsername
     ? `@${token.accountUsername}`
@@ -248,89 +98,22 @@ export function ImportOrgsModal({
         </div>
 
         {/* Toolbar */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 px-6 py-3">
-          <div className="relative flex-1 min-w-0">
-            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-            <input
-              type="text"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Tìm theo slug, tên hoặc mô tả org..."
-              className="w-full rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#090D16] pl-8 pr-3 py-1.5 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:border-blue-600 focus:outline-none"
-            />
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <div className="inline-flex rounded-lg bg-slate-200/70 dark:bg-slate-800 p-0.5 text-[11px] font-medium">
-              {(
-                [
-                  { id: 'all', label: `Tất cả (${orgs.length})` },
-                  { id: 'not_imported', label: `Chưa import (${unimportedOrgs.length})` },
-                  { id: 'imported', label: `Đã import (${importedCount})` },
-                ] as const
-              ).map((tab) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setFilter(tab.id)}
-                  className={`rounded-md px-2 py-1 transition-colors whitespace-nowrap ${
-                    filter === tab.id
-                      ? 'bg-white dark:bg-[#0F172A] text-slate-900 dark:text-slate-100 shadow-xs'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
-            </div>
-
-            <button
-              type="button"
-              onClick={() => void loadAccessibleOrgs()}
-              disabled={loading || importing}
-              title="Tải lại danh sách organizations từ GitHub"
-              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-            </button>
-          </div>
-        </div>
+        <ImportOrgsToolbar
+          search={search}
+          onSearchChange={setSearch}
+          filter={filter}
+          onFilterChange={setFilter}
+          totalCount={orgs.length}
+          unimportedCount={unimportedOrgs.length}
+          importedCount={importedCount}
+          loading={loading}
+          importing={importing}
+          onRefresh={() => void loadAccessibleOrgs()}
+        />
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-          {importResult && (
-            <div className="rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/75 dark:bg-emerald-950/30 p-3.5 text-xs space-y-2">
-              <div className="flex items-center gap-2 font-medium text-emerald-900 dark:text-emerald-300">
-                <CheckCircle2 className="h-4 w-4 shrink-0" />
-                <span>
-                  Đã import {importResult.importedCount ?? 0} organization mới
-                  {(importResult.skippedCount ?? 0) > 0
-                    ? ` · Bỏ qua ${importResult.skippedCount} đã tồn tại`
-                    : ''}
-                  {(importResult.notAccessibleCount ?? 0) > 0
-                    ? ` · ${importResult.notAccessibleCount} không có quyền`
-                    : ''}
-                </span>
-              </div>
-              {importResult.imported && importResult.imported.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {importResult.imported.map((item) => (
-                    <span
-                      key={item.org}
-                      className="rounded-md bg-emerald-100 dark:bg-emerald-900/50 px-2 py-0.5 font-mono text-[11px] text-emerald-800 dark:text-emerald-200"
-                    >
-                      {item.org}
-                    </span>
-                  ))}
-                </div>
-              )}
-              {importResult.notAccessibleOrgs && importResult.notAccessibleOrgs.length > 0 && (
-                <p className="text-[11px] text-amber-800 dark:text-amber-300">
-                  Không có quyền: {importResult.notAccessibleOrgs.join(', ')}
-                </p>
-              )}
-            </div>
-          )}
+          {importResult && <ImportResultSummary result={importResult} />}
 
           {(error || importError) && (
             <div
@@ -396,90 +179,16 @@ export function ImportOrgsModal({
             <div className="divide-y divide-slate-100 dark:divide-slate-800/80 rounded-lg border border-slate-200 dark:border-slate-800 overflow-hidden">
               {visibleOrgs.map((item) => {
                 const slug = item.org || '';
-                const isImported = Boolean(item.imported);
                 const isSelected = slug ? selectedOrgs.has(slug) : false;
 
                 return (
-                  <label
+                  <ImportOrgListItem
                     key={slug || item.githubOrgId}
-                    className={`flex items-start gap-3 px-4 py-3 transition-colors ${
-                      isImported
-                        ? 'bg-slate-50/50 dark:bg-slate-900/30 cursor-default'
-                        : isSelected
-                          ? 'bg-blue-50/60 dark:bg-blue-950/25 cursor-pointer'
-                          : 'hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer'
-                    }`}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={isImported || isSelected}
-                      disabled={isImported || importing || !slug}
-                      onChange={() => {
-                        if (slug && !isImported) toggleOrg(slug);
-                      }}
-                      className="mt-1 h-4 w-4 rounded border-slate-300 dark:border-slate-700 text-blue-600 focus:ring-blue-500 disabled:opacity-60"
-                    />
-
-                    {item.avatarUrl ? (
-                      <img
-                        src={item.avatarUrl}
-                        alt={slug}
-                        className="h-8 w-8 rounded-lg border border-slate-200 dark:border-slate-700 object-cover shrink-0 bg-white"
-                      />
-                    ) : (
-                      <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-500 shrink-0">
-                        <Building2 className="h-4 w-4" />
-                      </div>
-                    )}
-
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-xs font-semibold text-slate-900 dark:text-slate-100">
-                          {slug || '—'}
-                        </span>
-                        {item.name && item.name !== slug && (
-                          <span className="text-xs text-slate-600 dark:text-slate-400">
-                            ({item.name})
-                          </span>
-                        )}
-                        {slug && (
-                          <a
-                            href={`https://github.com/${encodeURIComponent(slug)}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center text-slate-400 hover:text-blue-600 dark:hover:text-blue-400"
-                            title="Mở trên GitHub"
-                          >
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
-                      </div>
-                      {item.description && (
-                        <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
-                          {item.description}
-                        </p>
-                      )}
-                      {item.githubOrgId !== undefined && (
-                        <p className="mt-0.5 font-mono text-[10px] text-slate-400 dark:text-slate-500">
-                          GitHub Org ID: {item.githubOrgId}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="shrink-0">
-                      {isImported ? (
-                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
-                          <CheckCircle2 className="h-3 w-3" />
-                          Đã import
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center rounded-full border border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/35 px-2.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-300">
-                          Chưa import
-                        </span>
-                      )}
-                    </div>
-                  </label>
+                    item={item}
+                    isSelected={isSelected}
+                    importing={importing}
+                    onToggle={toggleOrg}
+                  />
                 );
               })}
             </div>

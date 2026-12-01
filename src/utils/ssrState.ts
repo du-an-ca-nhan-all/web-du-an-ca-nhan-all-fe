@@ -57,8 +57,8 @@ export function parseStoredServerConfig(raw: string | null | undefined): ApiServ
         useProxy: typeof parsed.useProxy === 'boolean' ? parsed.useProxy : true,
       };
     }
-  } catch {
-    // Fall back to default Staging config
+  } catch (err) {
+    console.warn('[SSR] Invalid stored server config, falling back to default:', err);
   }
   return getDefaultServerConfig();
 }
@@ -80,7 +80,8 @@ export function parseStoredSession(raw: string | null | undefined): AuthSession 
       return null;
     }
     return parsed as AuthSession;
-  } catch {
+  } catch (err) {
+    console.warn('[SSR] Invalid stored session JSON:', err);
     return null;
   }
 }
@@ -116,8 +117,8 @@ export function setBrowserCookie(name: string, value: string, maxAgeSeconds = 60
     ];
     if (isSecure) parts.push('Secure');
     document.cookie = parts.join('; ');
-  } catch {
-    // Ignore cookie errors
+  } catch (err) {
+    console.warn(`[SSR] Failed to set cookie "${name}":`, err);
   }
 }
 
@@ -126,8 +127,8 @@ export function clearBrowserCookie(name: string): void {
   try {
     const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:';
     document.cookie = `${name}=; Path=/; Max-Age=0; SameSite=Lax${isSecure ? '; Secure' : ''}`;
-  } catch {
-    // Ignore cookie errors
+  } catch (err) {
+    console.warn(`[SSR] Failed to clear cookie "${name}":`, err);
   }
 }
 

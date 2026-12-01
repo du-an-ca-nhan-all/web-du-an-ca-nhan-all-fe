@@ -37,7 +37,8 @@ function loadStoredServerConfig(): ApiServerConfig | null {
     const raw = localStorage.getItem(SERVER_STORAGE_KEY);
     if (!raw) return null;
     return parseStoredServerConfig(raw);
-  } catch {
+  } catch (err) {
+    console.warn('[Auth] Failed to read server config from storage:', err);
     return null;
   }
 }
@@ -52,11 +53,12 @@ function loadStoredSession(): AuthSession | null {
       localStorage.removeItem(SESSION_STORAGE_KEY);
     }
     return valid;
-  } catch {
+  } catch (err) {
+    console.warn('[Auth] Failed to read stored session, clearing entry:', err);
     try {
       localStorage.removeItem(SESSION_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
+    } catch (cleanupErr) {
+      console.warn('[Auth] Failed to clear invalid stored session:', cleanupErr);
     }
     return null;
   }
@@ -95,8 +97,8 @@ export function AuthProvider({
     } else {
       try {
         localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(initialSession));
-      } catch {
-        // Ignore storage errors
+      } catch (err) {
+        console.warn('[Auth] Failed to mirror SSR session into localStorage:', err);
       }
     }
   }, [initialSession]);
@@ -108,8 +110,8 @@ export function AuthProvider({
     clearBrowserCookie(SESSION_COOKIE_KEY);
     try {
       localStorage.removeItem(SESSION_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
+    } catch (err) {
+      console.warn('[Auth] Failed to remove session from localStorage on logout:', err);
     }
     if (reason) {
       setSessionNotice(reason);
@@ -129,8 +131,8 @@ export function AuthProvider({
       setBrowserCookie(SERVER_CONFIG_COOKIE_KEY, JSON.stringify(normalized), 60 * 60 * 24 * 365);
       try {
         localStorage.setItem(SERVER_STORAGE_KEY, JSON.stringify(normalized));
-      } catch {
-        // Ignore storage errors
+      } catch (err) {
+        console.warn('[Auth] Failed to save server config to localStorage:', err);
       }
 
       if (serverChanged) {
@@ -179,8 +181,8 @@ export function AuthProvider({
       try {
         localStorage.setItem(SERVER_STORAGE_KEY, JSON.stringify(activeConfig));
         localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(nextSession));
-      } catch {
-        // Ignore storage errors
+      } catch (err) {
+        console.warn('[Auth] Failed to persist login session to localStorage:', err);
       }
 
       return nextSession;

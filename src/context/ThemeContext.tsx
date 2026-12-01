@@ -40,8 +40,8 @@ export function ThemeProvider({
       if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
         setThemeState('dark');
       }
-    } catch {
-      // Ignore storage access errors
+    } catch (err) {
+      console.warn('[Theme] Failed to read theme preference from storage:', err);
     }
   }, [hasExplicitTheme]);
 
@@ -54,8 +54,8 @@ export function ThemeProvider({
     }
     try {
       localStorage.setItem(STORAGE_KEY, theme);
-    } catch {
-      // Ignore storage access errors
+    } catch (err) {
+      console.warn('[Theme] Failed to persist theme preference:', err);
     }
     setBrowserCookie(THEME_COOKIE_KEY, theme, 60 * 60 * 24 * 365);
   }, [theme]);

@@ -1,0 +1,144 @@
+import {
+  ExternalLink,
+  Loader2,
+  Plus,
+  RefreshCw,
+  Search,
+  Shield,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import { GITHUB_QUICK_CREATE_TOKEN_URL } from '../AddTokenModal';
+
+interface TokensToolbarProps {
+  search: string;
+  onSearchChange: (value: string) => void;
+  superTokenOnly: boolean;
+  onSuperTokenOnlyChange: (value: boolean) => void;
+  superTokenCount: number;
+  checkingAllSuperTokens: boolean;
+  loading: boolean;
+  onCheckAllSuperTokens: () => void;
+  onRefresh: () => void;
+  onOpenAddModal: () => void;
+}
+
+export function TokensToolbar({
+  search,
+  onSearchChange,
+  superTokenOnly,
+  onSuperTokenOnlyChange,
+  superTokenCount,
+  checkingAllSuperTokens,
+  loading,
+  onCheckAllSuperTokens,
+  onRefresh,
+  onOpenAddModal,
+}: TokensToolbarProps) {
+  return (
+    <div className="flex flex-col gap-3 border-b border-slate-200 dark:border-slate-800 px-5 py-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 flex-1 min-w-0">
+          <div className="relative flex-1 max-w-sm">
+            <Search className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => onSearchChange(e.target.value)}
+              placeholder="Tìm theo username, email, token preview..."
+              aria-label="Tìm kiếm token"
+              className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-[#090D16] pl-8.5 pr-7 py-2 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:bg-white dark:focus:bg-[#090D16] focus:border-blue-600 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/30 transition-colors"
+            />
+            {search && (
+              <button
+                type="button"
+                onClick={() => onSearchChange('')}
+                aria-label="Xóa từ khóa"
+                className="cursor-pointer absolute right-2 top-1/2 -translate-y-1/2 rounded p-0.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+
+          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800/80 p-1 text-[11px] font-medium self-start">
+            <button
+              type="button"
+              onClick={() => onSuperTokenOnlyChange(false)}
+              className={`cursor-pointer rounded-md px-2.5 py-1 transition-colors ${
+                !superTokenOnly
+                  ? 'bg-white dark:bg-[#0F172A] text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              Tất cả
+            </button>
+            <button
+              type="button"
+              onClick={() => onSuperTokenOnlyChange(true)}
+              className={`cursor-pointer inline-flex items-center gap-1 rounded-md px-2.5 py-1 transition-colors ${
+                superTokenOnly
+                  ? 'bg-white dark:bg-[#0F172A] text-slate-900 dark:text-slate-100 shadow-xs'
+                  : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+              }`}
+            >
+              <Shield className="h-3 w-3" />
+              Super Token
+            </button>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {superTokenCount > 0 && (
+            <button
+              type="button"
+              onClick={onCheckAllSuperTokens}
+              disabled={checkingAllSuperTokens || loading}
+              className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/75 dark:bg-indigo-950/35 px-3 py-2 text-xs font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 dark:hover:bg-indigo-950/60 disabled:opacity-50 transition-colors whitespace-nowrap"
+            >
+              {checkingAllSuperTokens ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <ShieldCheck className="h-3.5 w-3.5" />
+              )}
+              {checkingAllSuperTokens
+                ? 'Đang kiểm tra...'
+                : `Kiểm tra ${superTokenCount} Super Token`}
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={loading}
+            title="Tải lại danh sách token"
+            aria-label="Tải lại danh sách token"
+            className="cursor-pointer inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] p-2 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+
+          <a
+            href={GITHUB_QUICK_CREATE_TOKEN_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Mở trang tạo nhanh Personal Access Token trên GitHub với đầy đủ scopes"
+            className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
+          >
+            <ExternalLink className="h-3.5 w-3.5 text-slate-500 dark:text-slate-400" />
+            Tạo nhanh Token
+          </a>
+
+          <button
+            type="button"
+            onClick={onOpenAddModal}
+            className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 px-3.5 py-2 text-xs font-medium text-white shadow-xs transition-colors whitespace-nowrap"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            Thêm Token
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

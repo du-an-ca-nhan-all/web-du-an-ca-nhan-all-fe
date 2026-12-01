@@ -1,17 +1,18 @@
-import { useState } from 'react';
 import { Check, Copy, LogOut, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { useCopyFeedback } from '../hooks/useCopyFeedback';
 import { formatDateTime, formatDurationSeconds } from '../utils/format';
 import { ServerConfigControl } from './ServerConfigControl';
 
 export function ConnectionSettingsView() {
   const { serverConfig, session, updateServerConfig, logout } = useAuth();
   const { notify } = useToast();
-  const [copiedToken, setCopiedToken] = useState(false);
+  const { copiedKey, copyText } = useCopyFeedback(2000);
 
   if (!session) return null;
 
+  const copiedToken = copiedKey === 'jwt-token';
   const remainingSeconds = Math.max(0, Math.floor((session.expiresAt - Date.now()) / 1000));
   const maskedToken =
     session.accessToken.length > 28
@@ -19,21 +20,19 @@ export function ConnectionSettingsView() {
       : '••••••••••••••••';
 
   const handleCopyToken = async () => {
-    try {
-      await navigator.clipboard.writeText(session.accessToken);
-      setCopiedToken(true);
+    const copied = await copyText(session.accessToken, 'jwt-token');
+    if (copied) {
       notify({
         tone: 'info',
         title: 'Đã sao chép JWT Access Token',
         description: 'Chỉ sử dụng token này để kiểm thử nội bộ với quyền Super Admin.',
       });
-      window.setTimeout(() => setCopiedToken(false), 2000);
-    } catch {
-      notify({
-        tone: 'error',
-        title: 'Không thể sao chép vào khay nhớ tạm',
-      });
+      return;
     }
+    notify({
+      tone: 'error',
+      title: 'Không thể sao chép vào khay nhớ tạm',
+    });
   };
 
   return (
