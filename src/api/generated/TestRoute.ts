@@ -20,9 +20,26 @@ import {
   Proxy6Payload,
   ProxyPayload,
   RepositoryEntity,
+  TestcontainersRunResponse,
+  TestcontainersStatusResponse,
 } from "./data-contracts";
 
 export namespace Test {
+  /**
+   * @description Kiểm tra kết nối Docker daemon và trạng thái socket /var/run/docker.sock từ backend.
+   * @tags test
+   * @name CheckTestcontainersStatus
+   * @summary Kiểm tra trạng thái Docker cho Testcontainers
+   * @request GET:/test/testcontainers/status
+   */
+  export namespace CheckTestcontainersStatus {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = TestcontainersStatusResponse;
+  }
+
   /**
    * @description Endpoint test truy vấn dữ liệu từ bảng github_upload.organizations
    * @tags test
@@ -177,5 +194,24 @@ export namespace Test {
     export type RequestBody = Proxy6Payload;
     export type RequestHeaders = {};
     export type ResponseBody = Blob;
+  }
+
+  /**
+   * @description Khởi chạy 1 container nhẹ (mặc định alpine:3.20) bằng Testcontainers để xác minh backend có thể chạy container.
+   * @tags test
+   * @name RunTestcontainersSmoke
+   * @summary Chạy container kiểm thử bằng Testcontainers
+   * @request POST:/test/testcontainers/run
+   */
+  export namespace RunTestcontainersSmoke {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      image?: string;
+      /** @format int32 */
+      timeoutSeconds?: number;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = TestcontainersRunResponse;
   }
 }

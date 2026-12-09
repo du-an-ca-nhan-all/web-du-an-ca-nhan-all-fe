@@ -27,6 +27,9 @@ import {
   ProxyParams,
   ProxyPayload,
   RepositoryEntity,
+  RunTestcontainersSmokeParams,
+  TestcontainersRunResponse,
+  TestcontainersStatusResponse,
 } from "./data-contracts";
 import { ContentType, HttpClient, RequestParams } from "./http-client";
 
@@ -37,6 +40,20 @@ export class Test<SecurityDataType = unknown> {
     this.http = http;
   }
 
+  /**
+   * @description Kiểm tra kết nối Docker daemon và trạng thái socket /var/run/docker.sock từ backend.
+   *
+   * @tags test
+   * @name CheckTestcontainersStatus
+   * @summary Kiểm tra trạng thái Docker cho Testcontainers
+   * @request GET:/test/testcontainers/status
+   */
+  checkTestcontainersStatus = (params: RequestParams = {}) =>
+    this.http.request<TestcontainersStatusResponse, any>({
+      path: `/test/testcontainers/status`,
+      method: "GET",
+      ...params,
+    });
   /**
    * @description Endpoint test truy vấn dữ liệu từ bảng github_upload.organizations
    *
@@ -210,6 +227,24 @@ export class Test<SecurityDataType = unknown> {
       query: query,
       body: data,
       type: ContentType.Json,
+      ...params,
+    });
+  /**
+   * @description Khởi chạy 1 container nhẹ (mặc định alpine:3.20) bằng Testcontainers để xác minh backend có thể chạy container.
+   *
+   * @tags test
+   * @name RunTestcontainersSmoke
+   * @summary Chạy container kiểm thử bằng Testcontainers
+   * @request POST:/test/testcontainers/run
+   */
+  runTestcontainersSmoke = (
+    query: RunTestcontainersSmokeParams = {},
+    params: RequestParams = {},
+  ) =>
+    this.http.request<TestcontainersRunResponse, any>({
+      path: `/test/testcontainers/run`,
+      method: "POST",
+      query: query,
       ...params,
     });
 }

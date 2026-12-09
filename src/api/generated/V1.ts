@@ -11,6 +11,7 @@
  */
 
 import {
+  AccessFileParams,
   AccountResponse,
   AssignRoleRequest,
   AssignServiceRoleParams,
@@ -44,8 +45,10 @@ import {
   GetFileMetadataParams,
   GetLatestBackupManifestParams,
   GetOrganizationParams,
+  GetQueueParams,
   GetRepositoriesByOrgParams,
   GetServiceRolesCatalogParams,
+  GetSlugStatusParams,
   GetTokenParams,
   GetVideoInfoParams,
   GetVideosByPageParams,
@@ -87,6 +90,10 @@ import {
   OrganizationEntity,
   PageVideoSexRemoteGitlabServiceModel,
   PageVideoUrlDecodeWithIdModel,
+  PendingDomainBatchResolveRequest,
+  PendingDomainDeployCheckResult,
+  PendingDomainDeployResponse,
+  PendingDomainUrlResolveResponse,
   PostgresBackupManifest,
   PostgresBackupResult,
   PostgresRestoreRequest,
@@ -98,6 +105,7 @@ import {
   RemoveMemberParams,
   RemoveServiceRoleParams,
   RepositoryEntity,
+  ResolveUrlParams,
   RespondToOrgInvitationParams,
   RootDomainEntity,
   ServiceRolesCatalogResponse,
@@ -113,9 +121,13 @@ import {
   VideoSexRemoteGitlabServiceModel,
   VideoUrlDecodeModel,
   VideoUrlSaveRequest,
+  Viet69ImportCooldownResponse,
+  Viet69ImportQueueResponse,
   Viet69ImportRequest,
   Viet69ImportResponse,
+  Viet69PageCrawlStatusResponse,
   Viet69PageResponse,
+  Viet69SlugStatusResponse,
   Viet69VideoInfoResponse,
 } from "./data-contracts";
 import { ContentType, HttpClient, RequestParams } from "./http-client";
@@ -127,6 +139,23 @@ export class V1<SecurityDataType = unknown> {
     this.http = http;
   }
 
+  /**
+   * @description Decode Base62 để lấy domain_url gốc. Nếu domain_url vẫn còn trong bảng github_upload.pending_domain_deploys thì backend tải từ download_url và stream trả về cho client; nếu đã deploy xong (không còn trong bảng) thì trả về HTTP 301 chuyển hướng về domain_url.
+   *
+   * @tags github-upload
+   * @name AccessFile
+   * @summary Truy cập file qua Base62 của domain_url
+   * @request GET:/v1/files/{encodedDomainUrl}/{fileName}
+   */
+  accessFile = (
+    { encodedDomainUrl, fileName }: AccessFileParams,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<StreamingResponseBody, any>({
+      path: `/v1/files/${encodedDomainUrl}/${fileName}`,
+      method: "GET",
+      ...params,
+    });
   /**
    * @description Cho phép Super Admin gán vai trò (ADMIN, MODERATOR, VIP, USER...) cho tài khoản ở một dịch vụ xác định.
    *
@@ -657,6 +686,20 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
+   * @description Trả về các slug vừa import thất bại kèm thời điểm hết cooldown, số giây còn lại và thông báo lỗi gần nhất.
+   *
+   * @tags X-video manage
+   * @name GetCooldowns
+   * @summary Xem danh sách slug đang trong thời gian chờ cooldown do import lỗi
+   * @request GET:/v1/api/viet69/page-crawl/cooldowns
+   */
+  getCooldowns = (params: RequestParams = {}) =>
+    this.http.request<Viet69ImportCooldownResponse, any>({
+      path: `/v1/api/viet69/page-crawl/cooldowns`,
+      method: "GET",
+      ...params,
+    });
+  /**
    * @description Truy xuất metadata của file trên repository (SHA, kích thước, download URL) bằng đường dẫn file đầy đủ.
    *
    * @tags github-upload
@@ -710,6 +753,21 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
+   * @description Xem trước (peek, không pop khỏi queue) danh sách slug đang chờ xử lý theo thứ tự FIFO với phân trang offset/limit.
+   *
+   * @tags X-video manage
+   * @name GetQueue
+   * @summary Xem danh sách slug video đang chờ trong queue import
+   * @request GET:/v1/api/viet69/page-crawl/queue
+   */
+  getQueue = (query: GetQueueParams = {}, params: RequestParams = {}) =>
+    this.http.request<Viet69ImportQueueResponse, any>({
+      path: `/v1/api/viet69/page-crawl/queue`,
+      method: "GET",
+      query: query,
+      ...params,
+    });
+  /**
    * @description Trả về danh sách các repository (dạng owner/repo) được cấu hình sẵn trong hệ thống.
    *
    * @tags github-upload
@@ -756,6 +814,35 @@ export class V1<SecurityDataType = unknown> {
       path: `/v1/account/roles`,
       method: "GET",
       query: query,
+      ...params,
+    });
+  /**
+   * @description Kiểm tra slug (hoặc URL đầy đủ) đã tồn tại trong DB chưa, đã có HUB_SERVER_M3U8_CUSTOM_DOMAIN chưa, đang nằm trong queue chờ, đang được import hay đang ở trạng thái cooldown lỗi.
+   *
+   * @tags X-video manage
+   * @name GetSlugStatus
+   * @summary Kiểm tra trạng thái chi tiết của một slug Viet69
+   * @request GET:/v1/api/viet69/page-crawl/slug-status
+   */
+  getSlugStatus = (query: GetSlugStatusParams, params: RequestParams = {}) =>
+    this.http.request<Viet69SlugStatusResponse, any>({
+      path: `/v1/api/viet69/page-crawl/slug-status`,
+      method: "GET",
+      query: query,
+      ...params,
+    });
+  /**
+   * @description Trả về trang N kế tiếp, kích thước queue, số slug đang cooldown, cấu hình job, trạng thái đang chạy/lần chạy gần nhất và tổng bộ đếm của cả crawl job lẫn import job.
+   *
+   * @tags X-video manage
+   * @name GetStatus
+   * @summary Xem trạng thái tổng quan job crawl trang và queue import Viet69
+   * @request GET:/v1/api/viet69/page-crawl/status
+   */
+  getStatus = (params: RequestParams = {}) =>
+    this.http.request<Viet69PageCrawlStatusResponse, any>({
+      path: `/v1/api/viet69/page-crawl/status`,
+      method: "GET",
       ...params,
     });
   /**
@@ -808,7 +895,7 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
-   * @description Kiểm tra tồn tại theo slug. Nếu chưa tồn tại, tải chất lượng cao nhất (song song N luồng), tách thành các file nhỏ HLS fMP4 (init.mp4 + seg_XXXX.m4s + index.m3u8) thuần Java không cần ffmpeg, upload toàn bộ cùng thumbnail vào 1 GitHub repository ngẫu nhiên theo đường dẫn slug trong 1 commit duy nhất và lưu vào hệ thống với type HUB_SERVER_M3U8_CUSTOM_DOMAIN và GOOGLE.
+   * @description Kiểm tra tồn tại theo slug. Nếu chưa tồn tại, tải chất lượng cao nhất (song song N luồng), tách thành các file nhỏ HLS fMP4 (init.mp4 + seg_XXXX.m4s + index.m3u8) thuần Java không cần ffmpeg, upload toàn bộ cùng thumbnail vào 1 GitHub repository ngẫu nhiên theo đường dẫn slug trong 1 commit duy nhất và lưu vào hệ thống với type HUB_SERVER_M3U8_CUSTOM_DOMAIN và GOOGLE. Nếu video đã tồn tại nhưng chưa có type HUB_SERVER_M3U8_CUSTOM_DOMAIN, sẽ ưu tiên tải từ URL type GOOGLE (fallback sang HUB_SERVER tải m3u8 đóng gói lại thành MP4 nếu tải GOOGLE lỗi hoặc không có GOOGLE) để tách HLS fMP4, upload GitHub, bổ sung type HUB_SERVER_M3U8_CUSTOM_DOMAIN và chỉ tải/cập nhật image_url nếu video chưa có image_url.
    *
    * @tags X-video manage
    * @name ImportFromViet69
@@ -907,6 +994,20 @@ export class V1<SecurityDataType = unknown> {
       method: "GET",
       query: query,
       secure: true,
+      ...params,
+    });
+  /**
+   * @description Trả về toàn bộ các bản ghi trong bảng github_upload.pending_domain_deploys đang chờ domain_url truy cập được.
+   *
+   * @tags github-upload
+   * @name ListPending
+   * @summary Lấy danh sách các file đang chờ deploy lên domain_url
+   * @request GET:/v1/github/pending-deploys
+   */
+  listPending = (params: RequestParams = {}) =>
+    this.http.request<PendingDomainDeployResponse[], any>({
+      path: `/v1/github/pending-deploys`,
+      method: "GET",
       ...params,
     });
   /**
@@ -1049,6 +1150,40 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
+   * @description Tra cứu 1 lần trong DB cho nhiều domain_url, tự động fallback sang download_url nếu đang chờ deploy.
+   *
+   * @tags github-upload
+   * @name ResolveBatch
+   * @summary Resolve hàng loạt link truy cập thực tế cho danh sách domain_url
+   * @request POST:/v1/github/pending-deploys/resolve-batch
+   */
+  resolveBatch = (
+    data: PendingDomainBatchResolveRequest,
+    params: RequestParams = {},
+  ) =>
+    this.http.request<PendingDomainUrlResolveResponse[], any>({
+      path: `/v1/github/pending-deploys/resolve-batch`,
+      method: "POST",
+      body: data,
+      type: ContentType.Json,
+      ...params,
+    });
+  /**
+   * @description Nếu domain_url vẫn còn trong bảng pending (chưa deploy xong), trả về effective_url là download_url; nếu đã deploy xong thì trả về domain_url.
+   *
+   * @tags github-upload
+   * @name ResolveUrl
+   * @summary Resolve link truy cập thực tế cho 1 domain_url
+   * @request GET:/v1/github/pending-deploys/resolve
+   */
+  resolveUrl = (query: ResolveUrlParams, params: RequestParams = {}) =>
+    this.http.request<PendingDomainUrlResolveResponse, any>({
+      path: `/v1/github/pending-deploys/resolve`,
+      method: "GET",
+      query: query,
+      ...params,
+    });
+  /**
    * @description Cho phép user chọn ACCEPT (đồng ý qua PATCH /user/memberships/orgs/{org} với state=active) hoặc DECLINE (từ chối/hủy lời mời qua DELETE /orgs/{org}/memberships/{username}). Yêu cầu quyền SUPER_ADMIN.
    *
    * @tags github-upload
@@ -1155,6 +1290,20 @@ export class V1<SecurityDataType = unknown> {
   triggerBackupNow = (params: RequestParams = {}) =>
     this.http.request<PostgresBackupResult, any>({
       path: `/v1/github/backup/postgres`,
+      method: "POST",
+      ...params,
+    });
+  /**
+   * @description Chạy kiểm tra HTTP tới các domain_url trong bảng pending và xoá các row đã truy cập thành công.
+   *
+   * @tags github-upload
+   * @name TriggerDeployCheck
+   * @summary Kích hoạt kiểm tra ngay các domain_url đang chờ deploy
+   * @request POST:/v1/github/pending-deploys/check
+   */
+  triggerDeployCheck = (params: RequestParams = {}) =>
+    this.http.request<PendingDomainDeployCheckResult, any>({
+      path: `/v1/github/pending-deploys/check`,
       method: "POST",
       ...params,
     });

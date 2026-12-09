@@ -50,6 +50,10 @@ import {
   OrganizationEntity,
   PageVideoSexRemoteGitlabServiceModel,
   PageVideoUrlDecodeWithIdModel,
+  PendingDomainBatchResolveRequest,
+  PendingDomainDeployCheckResult,
+  PendingDomainDeployResponse,
+  PendingDomainUrlResolveResponse,
   PostgresBackupManifest,
   PostgresBackupResult,
   PostgresRestoreRequest,
@@ -65,13 +69,45 @@ import {
   VideoSexRemoteGitlabServiceModel,
   VideoUrlDecodeModel,
   VideoUrlSaveRequest,
+  Viet69ImportCooldownResponse,
+  Viet69ImportQueueResponse,
   Viet69ImportRequest,
   Viet69ImportResponse,
+  Viet69PageCrawlStatusResponse,
   Viet69PageResponse,
+  Viet69SlugStatusResponse,
   Viet69VideoInfoResponse,
 } from "./data-contracts";
 
 export namespace V1 {
+  /**
+   * @description Decode Base62 để lấy domain_url gốc. Nếu domain_url vẫn còn trong bảng github_upload.pending_domain_deploys thì backend tải từ download_url và stream trả về cho client; nếu đã deploy xong (không còn trong bảng) thì trả về HTTP 301 chuyển hướng về domain_url.
+   * @tags github-upload
+   * @name AccessFile
+   * @summary Truy cập file qua Base62 của domain_url
+   * @request GET:/v1/files/{encodedDomainUrl}/{fileName}
+   */
+  export namespace AccessFile {
+    export type RequestParams = {
+      /**
+       * Chuỗi Base62 (0-9A-Za-z) của domain_url gốc
+       * @example "1nK7JPgvUEVmMDWGCI68DH1ix6RzOuZktcOZVi9fON56CoSDnMA6OyTzhTSLyTIEaUo1tXNxc6P9PRFAWBL5vfI01Xdr3nTqKHD4mH0lYB4TNQeTqOk4TU0RjKpFMzCfSYLACzw"
+       */
+      encodedDomainUrl: string;
+      /**
+       * Tên file kèm đuôi gốc (ví dụ: name.webp)
+       * @example "name.webp"
+       */
+      fileName: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {
+      Range?: string;
+    };
+    export type ResponseBody = StreamingResponseBody;
+  }
+
   /**
    * @description Cho phép Super Admin gán vai trò (ADMIN, MODERATOR, VIP, USER...) cho tài khoản ở một dịch vụ xác định.
    * @tags account
@@ -714,6 +750,21 @@ export namespace V1 {
   }
 
   /**
+   * @description Trả về các slug vừa import thất bại kèm thời điểm hết cooldown, số giây còn lại và thông báo lỗi gần nhất.
+   * @tags X-video manage
+   * @name GetCooldowns
+   * @summary Xem danh sách slug đang trong thời gian chờ cooldown do import lỗi
+   * @request GET:/v1/api/viet69/page-crawl/cooldowns
+   */
+  export namespace GetCooldowns {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = Viet69ImportCooldownResponse;
+  }
+
+  /**
    * @description Truy xuất metadata của file trên repository (SHA, kích thước, download URL) bằng đường dẫn file đầy đủ.
    * @tags github-upload
    * @name GetFileMetadata
@@ -777,6 +828,39 @@ export namespace V1 {
   }
 
   /**
+   * @description Xem trước (peek, không pop khỏi queue) danh sách slug đang chờ xử lý theo thứ tự FIFO với phân trang offset/limit.
+   * @tags X-video manage
+   * @name GetQueue
+   * @summary Xem danh sách slug video đang chờ trong queue import
+   * @request GET:/v1/api/viet69/page-crawl/queue
+   */
+  export namespace GetQueue {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /**
+       * Số lượng phần tử tối đa trả về (1..200, mặc định 50)
+       * @format int32
+       * @min 1
+       * @max 200
+       * @default 50
+       * @example 50
+       */
+      limit?: number;
+      /**
+       * Vị trí bắt đầu (mặc định 0)
+       * @format int32
+       * @min 0
+       * @default 0
+       * @example 0
+       */
+      offset?: number;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = Viet69ImportQueueResponse;
+  }
+
+  /**
    * @description Trả về danh sách các repository (dạng owner/repo) được cấu hình sẵn trong hệ thống.
    * @tags github-upload
    * @name GetRepositories
@@ -831,6 +915,43 @@ export namespace V1 {
     export type RequestBody = never;
     export type RequestHeaders = {};
     export type ResponseBody = ServiceRolesCatalogResponse;
+  }
+
+  /**
+   * @description Kiểm tra slug (hoặc URL đầy đủ) đã tồn tại trong DB chưa, đã có HUB_SERVER_M3U8_CUSTOM_DOMAIN chưa, đang nằm trong queue chờ, đang được import hay đang ở trạng thái cooldown lỗi.
+   * @tags X-video manage
+   * @name GetSlugStatus
+   * @summary Kiểm tra trạng thái chi tiết của một slug Viet69
+   * @request GET:/v1/api/viet69/page-crawl/slug-status
+   */
+  export namespace GetSlugStatus {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /**
+       * Slug hoặc URL đầy đủ của video Viet69
+       * @minLength 1
+       * @example "https://viet69.be/clip-hot-sinh-vien-ha-noi/"
+       */
+      slug: string;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = Viet69SlugStatusResponse;
+  }
+
+  /**
+   * @description Trả về trang N kế tiếp, kích thước queue, số slug đang cooldown, cấu hình job, trạng thái đang chạy/lần chạy gần nhất và tổng bộ đếm của cả crawl job lẫn import job.
+   * @tags X-video manage
+   * @name GetStatus
+   * @summary Xem trạng thái tổng quan job crawl trang và queue import Viet69
+   * @request GET:/v1/api/viet69/page-crawl/status
+   */
+  export namespace GetStatus {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = Viet69PageCrawlStatusResponse;
   }
 
   /**
@@ -899,7 +1020,7 @@ export namespace V1 {
   }
 
   /**
-   * @description Kiểm tra tồn tại theo slug. Nếu chưa tồn tại, tải chất lượng cao nhất (song song N luồng), tách thành các file nhỏ HLS fMP4 (init.mp4 + seg_XXXX.m4s + index.m3u8) thuần Java không cần ffmpeg, upload toàn bộ cùng thumbnail vào 1 GitHub repository ngẫu nhiên theo đường dẫn slug trong 1 commit duy nhất và lưu vào hệ thống với type HUB_SERVER_M3U8_CUSTOM_DOMAIN và GOOGLE.
+   * @description Kiểm tra tồn tại theo slug. Nếu chưa tồn tại, tải chất lượng cao nhất (song song N luồng), tách thành các file nhỏ HLS fMP4 (init.mp4 + seg_XXXX.m4s + index.m3u8) thuần Java không cần ffmpeg, upload toàn bộ cùng thumbnail vào 1 GitHub repository ngẫu nhiên theo đường dẫn slug trong 1 commit duy nhất và lưu vào hệ thống với type HUB_SERVER_M3U8_CUSTOM_DOMAIN và GOOGLE. Nếu video đã tồn tại nhưng chưa có type HUB_SERVER_M3U8_CUSTOM_DOMAIN, sẽ ưu tiên tải từ URL type GOOGLE (fallback sang HUB_SERVER tải m3u8 đóng gói lại thành MP4 nếu tải GOOGLE lỗi hoặc không có GOOGLE) để tách HLS fMP4, upload GitHub, bổ sung type HUB_SERVER_M3U8_CUSTOM_DOMAIN và chỉ tải/cập nhật image_url nếu video chưa có image_url.
    * @tags X-video manage
    * @name ImportFromViet69
    * @summary Import video từ slug Viet69 sang HLS fMP4 (.m3u8) trên GitHub & lưu hệ thống
@@ -999,6 +1120,21 @@ export namespace V1 {
     export type RequestBody = never;
     export type RequestHeaders = {};
     export type ResponseBody = GitHubOrgInvitationResponse[];
+  }
+
+  /**
+   * @description Trả về toàn bộ các bản ghi trong bảng github_upload.pending_domain_deploys đang chờ domain_url truy cập được.
+   * @tags github-upload
+   * @name ListPending
+   * @summary Lấy danh sách các file đang chờ deploy lên domain_url
+   * @request GET:/v1/github/pending-deploys
+   */
+  export namespace ListPending {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = PendingDomainDeployResponse[];
   }
 
   /**
@@ -1183,6 +1319,39 @@ export namespace V1 {
   }
 
   /**
+   * @description Tra cứu 1 lần trong DB cho nhiều domain_url, tự động fallback sang download_url nếu đang chờ deploy.
+   * @tags github-upload
+   * @name ResolveBatch
+   * @summary Resolve hàng loạt link truy cập thực tế cho danh sách domain_url
+   * @request POST:/v1/github/pending-deploys/resolve-batch
+   */
+  export namespace ResolveBatch {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = PendingDomainBatchResolveRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = PendingDomainUrlResolveResponse[];
+  }
+
+  /**
+   * @description Nếu domain_url vẫn còn trong bảng pending (chưa deploy xong), trả về effective_url là download_url; nếu đã deploy xong thì trả về domain_url.
+   * @tags github-upload
+   * @name ResolveUrl
+   * @summary Resolve link truy cập thực tế cho 1 domain_url
+   * @request GET:/v1/github/pending-deploys/resolve
+   */
+  export namespace ResolveUrl {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /** Custom domain URL cần kiểm tra/resolve */
+      domainUrl: string;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = PendingDomainUrlResolveResponse;
+  }
+
+  /**
    * @description Cho phép user chọn ACCEPT (đồng ý qua PATCH /user/memberships/orgs/{org} với state=active) hoặc DECLINE (từ chối/hủy lời mời qua DELETE /orgs/{org}/memberships/{username}). Yêu cầu quyền SUPER_ADMIN.
    * @tags github-upload
    * @name RespondToOrgInvitation
@@ -1287,6 +1456,21 @@ export namespace V1 {
     export type RequestBody = never;
     export type RequestHeaders = {};
     export type ResponseBody = PostgresBackupResult;
+  }
+
+  /**
+   * @description Chạy kiểm tra HTTP tới các domain_url trong bảng pending và xoá các row đã truy cập thành công.
+   * @tags github-upload
+   * @name TriggerDeployCheck
+   * @summary Kích hoạt kiểm tra ngay các domain_url đang chờ deploy
+   * @request POST:/v1/github/pending-deploys/check
+   */
+  export namespace TriggerDeployCheck {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = PendingDomainDeployCheckResult;
   }
 
   /**

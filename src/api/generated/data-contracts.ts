@@ -10,6 +10,19 @@
  * ---------------------------------------------------------------
  */
 
+export interface AccessFileParams {
+  /**
+   * Chuỗi Base62 (0-9A-Za-z) của domain_url gốc
+   * @example "1nK7JPgvUEVmMDWGCI68DH1ix6RzOuZktcOZVi9fON56CoSDnMA6OyTzhTSLyTIEaUo1tXNxc6P9PRFAWBL5vfI01Xdr3nTqKHD4mH0lYB4TNQeTqOk4TU0RjKpFMzCfSYLACzw"
+   */
+  encodedDomainUrl: string;
+  /**
+   * Tên file kèm đuôi gốc (ví dụ: name.webp)
+   * @example "name.webp"
+   */
+  fileName: string;
+}
+
 /** Thông tin phản hồi tài khoản */
 export interface AccountResponse {
   /**
@@ -208,8 +221,58 @@ export interface ConfigureDefaultRepoParams {
   repo: string;
 }
 
+/** Thông tin chi tiết cooldown của một slug */
+export interface CooldownItem {
+  /** Thông báo lỗi gần nhất */
+  lastError?: string;
+  /**
+   * Số giây còn lại trước khi hết cooldown
+   * @format int64
+   * @example 1800
+   */
+  remainingSeconds?: number;
+  /**
+   * Thời điểm hết cooldown (UTC)
+   * @format date-time
+   */
+  retryAfter?: string;
+  /** Slug video bị lỗi */
+  slug?: string;
+}
+
 export interface CountParams {
   category: string;
+}
+
+export interface CrawlRunSummary {
+  /** @format int32 */
+  enqueued?: number;
+  /** @format int32 */
+  nextPage?: number;
+  /** @format int32 */
+  pagesCrawled?: number;
+  /** @format int64 */
+  queueSize?: number;
+  /** @format int32 */
+  skippedCooldown?: number;
+  /** @format int32 */
+  skippedDuplicate?: number;
+  /** @format int32 */
+  skippedExisting?: number;
+}
+
+export interface CrawlStateSnapshot {
+  /** @format int64 */
+  lastDurationMs?: number;
+  lastError?: string;
+  /** @format date-time */
+  lastRunAt?: string;
+  lastSummary?: CrawlRunSummary;
+  running?: boolean;
+  /** @format int64 */
+  totalEnqueued?: number;
+  /** @format int64 */
+  totalPagesCrawled?: number;
 }
 
 export interface CreateForkRepositoryParams {
@@ -399,6 +462,26 @@ export interface GetOrganizationParams {
   org: string;
 }
 
+export interface GetQueueParams {
+  /**
+   * Số lượng phần tử tối đa trả về (1..200, mặc định 50)
+   * @format int32
+   * @min 1
+   * @max 200
+   * @default 50
+   * @example 50
+   */
+  limit?: number;
+  /**
+   * Vị trí bắt đầu (mặc định 0)
+   * @format int32
+   * @min 0
+   * @default 0
+   * @example 0
+   */
+  offset?: number;
+}
+
 export interface GetRepositoriesByOrgParams {
   /**
    * Tên organization cần truy vấn
@@ -413,6 +496,15 @@ export interface GetServiceRolesCatalogParams {
    * @example "VIDEOS_MANAGE"
    */
   serviceCode?: string;
+}
+
+export interface GetSlugStatusParams {
+  /**
+   * Slug hoặc URL đầy đủ của video Viet69
+   * @minLength 1
+   * @example "https://viet69.be/clip-hot-sinh-vien-ha-noi/"
+   */
+  slug: string;
 }
 
 export interface GetTokenParams {
@@ -693,6 +785,8 @@ export interface GitHubFileContentResponse {
    * @example "docs/sample.txt"
    */
   path?: string;
+  /** Proxy/redirect URL (/v1/files/<base62(domain_url)>/name.<ext>) that streams download_url while deploying and 301-redirects to domain_url once live */
+  proxy_url?: string;
   /**
    * Git blob SHA
    * @example "3a06dc643a2269834f4710206b43d4949ac756ae"
@@ -1443,9 +1537,39 @@ export interface GitHubUploadResponse {
   content?: GitHubFileContentResponse;
 }
 
+export interface ImportRunSummary {
+  /** @format int32 */
+  dequeued?: number;
+  /** @format int32 */
+  failed?: number;
+  /** @format int32 */
+  imported?: number;
+  /** @format int64 */
+  remainingQueueSize?: number;
+  /** @format int32 */
+  skipped?: number;
+}
+
 export interface ImportSelectedOrganizationsParams {
   /** ID ngẫu nhiên (UUID) của token */
   id: string;
+}
+
+export interface ImportStateSnapshot {
+  currentImportingSlug?: string;
+  /** @format int64 */
+  lastDurationMs?: number;
+  lastError?: string;
+  /** @format date-time */
+  lastRunAt?: string;
+  lastSummary?: ImportRunSummary;
+  running?: boolean;
+  /** @format int64 */
+  totalFailed?: number;
+  /** @format int64 */
+  totalImported?: number;
+  /** @format int64 */
+  totalSkipped?: number;
 }
 
 export interface ImportedOrganizationItem {
@@ -1549,6 +1673,28 @@ export interface OrganizationEntity {
   ownerAccountUsernames?: OrganizationAccountRole[];
 }
 
+/** Cấu hình đang áp dụng cho page-crawl-job */
+export interface PageCrawlConfigSnapshot {
+  crawlFixedDelay?: string;
+  /** @format int64 */
+  failureCooldownMinutes?: number;
+  /** @format int32 */
+  importBatchSize?: number;
+  importFixedRate?: string;
+  /** @format int32 */
+  importThreads?: number;
+  /** @format int32 */
+  maxPage?: number;
+  /** @format int32 */
+  maxPagesPerCrawl?: number;
+  /** @format int32 */
+  maxQueueSize?: number;
+  /** @format int32 */
+  minQueueSize?: number;
+  /** @format int32 */
+  startPage?: number;
+}
+
 export interface PageResponseBEListVideoDto {
   data?: VideoDto[];
   paging?: Paging;
@@ -1607,6 +1753,72 @@ export interface PageableObject {
 export interface Paging {
   /** @format int32 */
   maxPage?: number;
+}
+
+export interface PendingDomainBatchResolveRequest {
+  /**
+   * List of domain URLs to resolve
+   * @minItems 1
+   */
+  domain_urls: string[];
+}
+
+export interface PendingDomainDeployCheckResult {
+  /**
+   * Total pending rows checked in this run
+   * @format int32
+   */
+  checked_count?: number;
+  /**
+   * Rows whose domain_url is now live and were deleted
+   * @format int32
+   */
+  deleted_count?: number;
+  /**
+   * Rows whose domain_url is not yet accessible and remain pending
+   * @format int32
+   */
+  still_pending_count?: number;
+}
+
+export interface PendingDomainDeployResponse {
+  /** Target branch */
+  branch?: string;
+  /**
+   * Timestamp when upload was recorded
+   * @format date-time
+   */
+  created_at?: string;
+  /** Custom domain URL waiting for GitHub Pages deployment */
+  domain_url?: string;
+  /** Direct raw GitHub download URL used as fallback while deploying */
+  download_url?: string;
+  /** Normalized file path inside repository */
+  file_path?: string;
+  /** Randomly generated record ID (UUID) */
+  id?: string;
+  /**
+   * Last time the scheduled job checked domain_url availability
+   * @format date-time
+   */
+  last_checked_at?: string;
+  /** Backend proxy/redirect path using Base62(domain_url)/name.<ext> */
+  proxy_path?: string;
+  /** GitHub repository slug (owner/repo) */
+  repository?: string;
+}
+
+export interface PendingDomainUrlResolveResponse {
+  /** Original custom domain URL */
+  domain_url?: string;
+  /** Fallback GitHub raw download URL if still pending deploy; null if already deployed */
+  download_url?: string;
+  /** URL to access right now: download_url while deploying, otherwise domain_url */
+  effective_url?: string;
+  /** True if domain_url is still waiting for deploy and download_url should be used */
+  pending?: boolean;
+  /** Backend proxy/redirect path using Base62(domain_url)/name.<ext> */
+  proxy_path?: string;
 }
 
 export interface PostgresBackupChunkInfo {
@@ -1834,6 +2046,11 @@ export interface RepositoryEntity {
   repoName?: string;
 }
 
+export interface ResolveUrlParams {
+  /** Custom domain URL cần kiểm tra/resolve */
+  domainUrl: string;
+}
+
 export interface RespondToOrgInvitationParams {
   /** ID ngẫu nhiên (UUID) của token */
   id: string;
@@ -1848,6 +2065,12 @@ export interface RootDomainEntity {
   domain?: string;
   /** @format int64 */
   id?: number;
+}
+
+export interface RunTestcontainersSmokeParams {
+  image?: string;
+  /** @format int32 */
+  timeoutSeconds?: number;
 }
 
 export interface Search1Params {
@@ -1931,6 +2154,26 @@ export interface TagsParams {
    */
   page?: number;
   tag: string;
+}
+
+export interface TestcontainersRunResponse {
+  containerId?: string;
+  dockerHost?: string;
+  /** @format int64 */
+  durationMs?: number;
+  error?: string;
+  image?: string;
+  output?: string;
+  success?: boolean;
+}
+
+export interface TestcontainersStatusResponse {
+  dockerAvailable?: boolean;
+  dockerHost?: string;
+  dockerSocketExists?: boolean;
+  error?: string;
+  runningInContainer?: boolean;
+  serverVersion?: string;
 }
 
 export interface UpdateTokenParams {
@@ -2105,6 +2348,50 @@ export interface VideoXvideosUrl {
   url?: string;
 }
 
+/** Danh sách slug bị lỗi import gần đây đang trong thời gian chờ cooldown */
+export interface Viet69ImportCooldownResponse {
+  /** Chi tiết từng slug đang chờ cooldown */
+  items?: CooldownItem[];
+  /**
+   * Tổng số slug đang trong cooldown
+   * @format int32
+   * @example 2
+   */
+  total?: number;
+}
+
+/** Danh sách các slug video đang chờ xử lý trong queue import Viet69 */
+export interface Viet69ImportQueueResponse {
+  /** Danh sách slug đang chờ trong queue theo thứ tự FIFO */
+  items?: string[];
+  /**
+   * Số lượng tối đa trả về trong trang hiện tại
+   * @format int32
+   * @example 50
+   */
+  limit?: number;
+  /**
+   * Trang N tiếp theo sẽ được crawl
+   * @format int32
+   * @example 3
+   */
+  nextPage?: number;
+  /**
+   * Vị trí bắt đầu lấy danh sách xem trước
+   * @format int32
+   * @example 0
+   */
+  offset?: number;
+  /** Backend lưu trữ queue hiện tại */
+  storageMode?: string;
+  /**
+   * Tổng số slug hiện có trong queue
+   * @format int64
+   * @example 25
+   */
+  total?: number;
+}
+
 export interface Viet69ImportRequest {
   /**
    * Mã itag chất lượng mong muốn (mặc định tự chọn chất lượng cao nhất)
@@ -2166,6 +2453,43 @@ export enum Viet69ImportResponseStatusEnum {
   ALREADY_EXISTS = "ALREADY_EXISTS",
 }
 
+/** Trạng thái tổng quan của luồng crawl trang Viet69 và import video từ queue */
+export interface Viet69PageCrawlStatusResponse {
+  /** Cấu hình hiện tại của job crawl & import */
+  config?: PageCrawlConfigSnapshot;
+  /**
+   * Số lượng slug đang trong thời gian chờ cooldown do import lỗi
+   * @format int32
+   * @example 1
+   */
+  cooldownCount?: number;
+  /** Trạng thái chạy thực tế của job crawl trang vào queue */
+  crawlState?: CrawlStateSnapshot;
+  /** Trạng thái bật/tắt của page-crawl-job theo cấu hình */
+  enabled?: boolean;
+  /** Trạng thái chạy thực tế của job import video từ queue */
+  importState?: ImportStateSnapshot;
+  /**
+   * Số trang N tiếp theo sẽ được crawl
+   * @format int32
+   * @example 3
+   */
+  nextPage?: number;
+  /**
+   * URL trang tiếp theo sẽ được crawl
+   * @example "https://viet69.be/page/3/"
+   */
+  nextPageUrl?: string;
+  /**
+   * Số lượng video slug đang chờ trong queue
+   * @format int64
+   * @example 24
+   */
+  queueSize?: number;
+  /** Backend lưu trữ queue hiện tại (REDIS hoặc IN_MEMORY_FALLBACK) */
+  storageMode?: string;
+}
+
 /** Kết quả danh sách video lấy theo số trang từ Viet69 */
 export interface Viet69PageResponse {
   /**
@@ -2211,6 +2535,32 @@ export interface Viet69PageVideoItem {
    * @example "https://viet69.be/clip-hot-sinh-vien-ha-noi/"
    */
   url?: string;
+}
+
+/** Trạng thái chi tiết của một slug Viet69 trong DB, queue và cooldown */
+export interface Viet69SlugStatusResponse {
+  /** Video đã có URL type HUB_SERVER_M3U8_CUSTOM_DOMAIN hay chưa */
+  hasCustomDomainM3u8?: boolean;
+  /**
+   * Thời điểm hết cooldown nếu đang trong cooldown
+   * @format date-time
+   */
+  cooldownUntil?: string;
+  /** Slug có đang được worker import xử lý ngay lúc này hay không */
+  currentlyImporting?: boolean;
+  /** Video đã tồn tại trong bảng video_sex_remote_gitlab_db hay chưa */
+  existsInDatabase?: boolean;
+  /** Slug có đang trong thời gian chờ cooldown do lỗi gần đây hay không */
+  inCooldown?: boolean;
+  /** Thông báo lỗi gần nhất nếu đang trong cooldown */
+  lastError?: string;
+  /** Slug có đang nằm trong queue chờ import hay không */
+  queued?: boolean;
+  /**
+   * Slug đã chuẩn hóa
+   * @example "clip-hot-sinh-vien-ha-noi"
+   */
+  slug?: string;
 }
 
 /** Thông tin tag gắn với video Viet69 */
