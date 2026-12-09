@@ -1,37 +1,50 @@
-import { Building2, CheckCircle2, ExternalLink } from 'lucide-react';
+import {
+  Building2,
+  CheckCircle2,
+  CloudDownload,
+  ExternalLink,
+  Loader2,
+  XCircle,
+} from 'lucide-react';
 import type { GitHubAccessibleOrgResponse } from '../../../api';
 import { buildGitHubOrgUrl } from '../../../utils/github';
+import type { SyncSummaryItem } from '../organizations/types';
+import { isAdminMember, sortOrgMembers } from '../organizations/utils';
 
 interface ImportOrgListItemProps {
   item: GitHubAccessibleOrgResponse;
   isSelected: boolean;
-  importing: boolean;
+  isBusy: boolean;
+  isPullingThis: boolean;
+  pullResult?: SyncSummaryItem;
+  tokenLabel: string;
   onToggle: (slug: string) => void;
+  onPullMembers: (slug: string) => void;
 }
 
 export function ImportOrgListItem({
   item,
   isSelected,
-  importing,
+  isBusy,
+  isPullingThis,
+  pullResult,
+  tokenLabel,
   onToggle,
+  onPullMembers,
 }: ImportOrgListItemProps) {
   const slug = item.org || '';
   const isImported = Boolean(item.imported);
 
-  return (
-    <label
-      className={`flex items-start gap-3 px-4 py-3 transition-colors ${
-        isImported
-          ? 'bg-slate-50/50 dark:bg-slate-900/30 cursor-default'
-          : isSelected
-            ? 'bg-blue-50/60 dark:bg-blue-950/25 cursor-pointer'
-            : 'hover:bg-slate-50 dark:hover:bg-slate-800/40 cursor-pointer'
-      }`}
-    >
+  const pulledMembers =
+    pullResult?.status === 'success' ? sortOrgMembers(pullResult.ownerAccountUsernames) : [];
+  const pulledAdminsCount = pulledMembers.filter(isAdminMember).length;
+
+  const rowInfo = (
+    <>
       <input
         type="checkbox"
         checked={isImported || isSelected}
-        disabled={isImported || importing || !slug}
+        disabled={isImported || isBusy || !slug}
         onChange={() => {
           if (slug && !isImported) onToggle(slug);
         }}
@@ -72,6 +85,20 @@ export function ImportOrgListItem({
               <ExternalLink className="h-3 w-3" />
             </a>
           )}
+          {pullResult?.status === 'success' && (
+            <span className="inline-flex items-center rounded bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-200 dark:border-indigo-900/60 px-1.5 py-0.5 font-mono text-[10px] font-medium text-indigo-700 dark:text-indigo-300">
+              {pulledAdminsCount} admin / {pulledMembers.length} TV
+            </span>
+          )}
+          {pullResult?.status === 'error' && (
+            <span
+              title={pullResult.message || 'Pull thành viên thất bại'}
+              className="inline-flex items-center gap-0.5 rounded bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 px-1.5 py-0.5 text-[10px] font-medium text-red-700 dark:text-red-300"
+            >
+              <XCircle className="h-2.5 w-2.5 shrink-0" />
+              Lỗi pull
+            </span>
+          )}
         </div>
         {item.description && (
           <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 line-clamp-2">
@@ -84,8 +111,46 @@ export function ImportOrgListItem({
           </p>
         )}
       </div>
+    </>
+  );
 
-      <div className="shrink-0">
+  return (
+    <div
+      className={`flex items-start gap-3 px-4 py-3 transition-colors ${
+        isPullingThis
+          ? 'bg-indigo-50/50 dark:bg-indigo-950/20'
+          : isImported
+            ? 'bg-slate-50/50 dark:bg-slate-900/30'
+            : isSelected
+              ? 'bg-blue-50/60 dark:bg-blue-950/25'
+              : 'hover:bg-slate-50 dark:hover:bg-slate-800/40'
+      }`}
+    >
+      {isImported ? (
+        <div className="flex items-start gap-3 min-w-0 flex-1">{rowInfo}</div>
+      ) : (
+        <label className="flex items-start gap-3 min-w-0 flex-1 cursor-pointer">
+          {rowInfo}
+        </label>
+      )}
+
+      <div className="flex items-center gap-2 shrink-0">
+        {isImported && slug && (
+          <button
+            type="button"
+            disabled={isBusy}
+            onClick={() => onPullMembers(slug)}
+            title={`Pull danh sách thành viên cho ${slug} bằng token ${tokenLabel}`}
+            className="cursor-pointer inline-flex items-center gap-1 rounded-lg border border-indigo-200 dark:border-indigo-900/60 bg-white dark:bg-[#090D16] px-2.5 py-1 text-[11px] font-medium text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/50 disabled:opacity-50 transition-colors whitespace-nowrap"
+          >
+            {isPullingThis ? (
+              <Loader2 className="h-3 w-3 animate-spin" />
+            ) : (
+              <CloudDownload className="h-3 w-3" />
+            )}
+            {isPullingThis ? 'Đang pull...' : 'Pull thành viên'}
+          </button>
+        )}
         {isImported ? (
           <span className="inline-flex items-center gap-1 rounded-full border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
             <CheckCircle2 className="h-3 w-3" />
@@ -97,6 +162,6 @@ export function ImportOrgListItem({
           </span>
         )}
       </div>
-    </label>
+    </div>
   );
 }

@@ -1,18 +1,23 @@
+import { useMemo } from 'react';
 import { AlertCircle, Building2, Download, Loader2, X } from 'lucide-react';
 import type {
   GitHubImportOrganizationsResponse,
   GitHubTokenResponse,
 } from '../../api';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
+import { BatchPullProgressBanner } from './organizations/BatchPullProgressBanner';
 import { ImportOrgListItem } from './import-orgs/ImportOrgListItem';
+import { ImportedOrgsPullBar } from './import-orgs/ImportedOrgsPullBar';
 import { ImportOrgsToolbar } from './import-orgs/ImportOrgsToolbar';
 import { ImportResultSummary } from './import-orgs/ImportResultSummary';
 import { useImportOrgs } from './import-orgs/useImportOrgs';
+import { useImportOrgsMemberPull } from './import-orgs/useImportOrgsMemberPull';
 
 interface ImportOrgsModalProps {
   token: GitHubTokenResponse | null;
   onClose: () => void;
   onImported: (result: GitHubImportOrganizationsResponse) => void;
+  onMembersPulled?: () => void;
   onAuthFailure: (message: string) => void;
 }
 
@@ -20,6 +25,7 @@ export function ImportOrgsModal({
   token,
   onClose,
   onImported,
+  onMembersPulled,
   onAuthFailure,
 }: ImportOrgsModalProps) {
   const {
@@ -48,26 +54,62 @@ export function ImportOrgsModal({
     onAuthFailure,
   });
 
-  useEscapeKey(Boolean(token) && !importing, onClose);
+  const tokenId = token?.id || '';
+  const tokenLabel = token
+    ? token.accountUsername
+      ? `@${token.accountUsername}`
+      : token.accountName || token.tokenPreview || token.id || ''
+    : '';
+
+  const {
+    pullingAll: pullingAllMembers,
+    stoppingPull: stoppingPullMembers,
+    pullingOrgSlug,
+    pullSummary,
+    setPullSummary,
+    pullResultsByOrg,
+    pullError,
+    handleStopBatchPull,
+    handlePullBatchOrgs,
+    handlePullSingleOrg,
+  } = useImportOrgsMemberPull({
+    tokenId,
+    tokenLabel,
+    onMembersPulled,
+    onAuthFailure,
+  });
+
+  const importedOrgSlugs = useMemo(
+    () => orgs.filter((o) => Boolean(o.org) && Boolean(o.imported)).map((o) => o.org!),
+    [orgs]
+  );
+
+  const visibleImportedOrgSlugs = useMemo(
+    () => visibleOrgs.filter((o) => Boolean(o.org) && Boolean(o.imported)).map((o) => o.org!),
+    [visibleOrgs]
+  );
+
+  const isSearchScoped = Boolean(search.trim()) && filter !== 'not_imported';
+  const pullTargetSlugs = isSearchScoped ? visibleImportedOrgSlugs : importedOrgSlugs;
+  const isBusy = importing || pullingAllMembers || Boolean(pullingOrgSlug);
+  const combinedError = importError || pullError || error;
+
+  useEscapeKey(Boolean(token) && !isBusy, onClose);
 
   if (!token) return null;
-
-  const tokenLabel = token.accountUsername
-    ? `@${token.accountUsername}`
-    : token.accountName || token.tokenPreview || token.id;
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-[2px] p-4"
       onClick={() => {
-        if (!importing) onClose();
+        if (!isBusy) onClose();
       }}
     >
       <div
         role="dialog"
         aria-modal="true"
         aria-labelledby="import-orgs-modal-title"
-        className="w-full max-w-2xl max-h-[88vh] flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] shadow-2xl overflow-hidden"
+        className="w-full max-w-3xl max-h-[88vh] flex flex-col rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A] shadow-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -83,13 +125,13 @@ export function ImportOrgsModal({
               </h3>
             </div>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
-              Chọn các GitHub Organization muốn đồng bộ vào hệ thống
+              Chọn các GitHub Organization muốn đồng bộ vào hệ thống hoặc pull danh sách thành viên bằng token này
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            disabled={importing}
+            disabled={isBusy}
             aria-label="Đóng hộp thoại"
             className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 disabled:opacity-50 transition-colors"
           >
@@ -107,7 +149,7 @@ export function ImportOrgsModal({
           unimportedCount={unimportedOrgs.length}
           importedCount={importedCount}
           loading={loading}
-          importing={importing}
+          importing={isBusy}
           onRefresh={() => void loadAccessibleOrgs()}
         />
 
@@ -115,13 +157,43 @@ export function ImportOrgsModal({
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
           {importResult && <ImportResultSummary result={importResult} />}
 
-          {(error || importError) && (
+          {!loading && importedOrgSlugs.length > 0 && (
+            <ImportedOrgsPullBar
+              tokenLabel={tokenLabel}
+              targetCount={pullTargetSlugs.length}
+              totalImportedCount={importedOrgSlugs.length}
+              isFiltered={isSearchScoped}
+              pullingAll={pullingAllMembers}
+              stoppingPull={stoppingPullMembers}
+              disabled={isBusy || !tokenId}
+              pullSummary={pullSummary}
+              onPullAllImported={() =>
+                void handlePullBatchOrgs(
+                  pullTargetSlugs,
+                  `${pullTargetSlugs.length} Organization đã import`
+                )
+              }
+              onStopPull={handleStopBatchPull}
+            />
+          )}
+
+          {pullSummary && (
+            <BatchPullProgressBanner
+              syncSummary={pullSummary}
+              pullingAll={pullingAllMembers}
+              stoppingPull={stoppingPullMembers}
+              onStopPull={handleStopBatchPull}
+              onDismiss={() => setPullSummary(null)}
+            />
+          )}
+
+          {combinedError && (
             <div
               role="alert"
               className="flex items-start gap-2 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50/75 dark:bg-red-950/35 px-3.5 py-2.5 text-xs text-red-900 dark:text-red-300"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{importError || error}</span>
+              <span>{combinedError}</span>
             </div>
           )}
 
@@ -138,16 +210,18 @@ export function ImportOrgsModal({
               <div className="flex items-center gap-2">
                 <button
                   type="button"
+                  disabled={isBusy}
                   onClick={handleSelectAllVisibleUnimported}
-                  className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline"
+                  className="text-xs font-medium text-blue-600 dark:text-blue-400 hover:underline disabled:opacity-50"
                 >
                   Chọn tất cả chưa import
                 </button>
                 {selectedOrgs.size > 0 && (
                   <button
                     type="button"
+                    disabled={isBusy}
                     onClick={handleClearSelection}
-                    className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200"
+                    className="text-xs font-medium text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 disabled:opacity-50"
                   >
                     Bỏ chọn
                   </button>
@@ -186,8 +260,12 @@ export function ImportOrgsModal({
                     key={slug || item.githubOrgId}
                     item={item}
                     isSelected={isSelected}
-                    importing={importing}
+                    isBusy={isBusy || !tokenId}
+                    isPullingThis={Boolean(slug) && pullingOrgSlug === slug}
+                    pullResult={slug ? pullResultsByOrg[slug] : undefined}
+                    tokenLabel={tokenLabel}
                     onToggle={toggleOrg}
+                    onPullMembers={(orgSlug) => void handlePullSingleOrg(orgSlug)}
                   />
                 );
               })}
@@ -204,7 +282,7 @@ export function ImportOrgsModal({
             <button
               type="button"
               onClick={onClose}
-              disabled={importing}
+              disabled={isBusy}
               className="rounded-lg border border-slate-200 dark:border-slate-700 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors"
             >
               Đóng
@@ -212,7 +290,7 @@ export function ImportOrgsModal({
             <button
               type="button"
               onClick={() => void handleImport()}
-              disabled={importing || selectedOrgs.size === 0}
+              disabled={isBusy || selectedOrgs.size === 0}
               className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 dark:bg-blue-600 dark:hover:bg-blue-500 px-4 py-2 text-xs font-medium text-white disabled:opacity-50 transition-colors"
             >
               {importing ? (

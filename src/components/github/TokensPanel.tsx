@@ -270,6 +270,7 @@ export function TokensPanel({
         token={importTargetToken}
         onClose={() => setImportTargetToken(null)}
         onImported={() => onOrganizationsImported()}
+        onMembersPulled={() => onOrganizationsImported()}
         onAuthFailure={onAuthFailure}
       />
 
