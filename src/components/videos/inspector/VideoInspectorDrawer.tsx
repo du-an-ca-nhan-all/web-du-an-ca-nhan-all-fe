@@ -207,9 +207,37 @@ export function VideoInspectorDrawer({
                 </p>
               )}
               {detail?.m3u8Url && (
-                <div className="rounded-lg bg-slate-50 dark:bg-slate-900/70 p-2 font-mono text-[11px] break-all text-slate-700 dark:text-slate-300">
-                  <span className="text-slate-400">m3u8Url: </span>
-                  {detail.m3u8Url}
+                <div className="rounded-lg bg-slate-50 dark:bg-slate-900/70 p-2 font-mono text-[11px] break-all text-slate-700 dark:text-slate-300 flex items-start justify-between gap-2">
+                  <span>
+                    <span className="text-slate-400">m3u8Url: </span>
+                    {detail.m3u8Url}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void copyText(detail.m3u8Url || '')}
+                    className="cursor-pointer shrink-0 rounded p-0.5 text-slate-500 hover:bg-slate-200 dark:hover:bg-slate-800"
+                    title="Sao chép m3u8Url"
+                  >
+                    <Copy className="h-3 w-3" />
+                  </button>
+                </div>
+              )}
+              {(detail?.videoTypes?.length ?? 0) > 0 && (
+                <div className="space-y-1 pt-1">
+                  <span className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+                    Sub Video Types ({detail!.videoTypes!.length})
+                  </span>
+                  <div className="flex flex-wrap gap-1">
+                    {detail!.videoTypes!.map((vt, idx) => (
+                      <span
+                        key={`${vt.videoTypeId || vt.name}-${idx}`}
+                        className="rounded border border-blue-200 dark:border-blue-900/60 bg-blue-50/70 dark:bg-blue-950/40 px-2 py-0.5 font-mono text-[10px] text-blue-700 dark:text-blue-300"
+                        title={vt.nameUrl || vt.nameEncode || undefined}
+                      >
+                        {vt.name || vt.videoTypeId || 'SubType'}
+                      </span>
+                    ))}
+                  </div>
                 </div>
               )}
               {(detail?.categoryes?.length ?? 0) > 0 && (

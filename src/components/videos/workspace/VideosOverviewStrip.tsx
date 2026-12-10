@@ -102,7 +102,7 @@ export function VideosOverviewStrip({
         type="button"
         onClick={() => onSelectTab('viet69-pipeline')}
         className={`cursor-pointer text-left rounded-xl border p-3.5 transition-all duration-150 ${
-          activeTab === 'viet69-explorer' ? ACTIVE_CARD_CLASS : IDLE_CARD_CLASS
+          activeTab === 'viet69-pipeline' ? ACTIVE_CARD_CLASS : IDLE_CARD_CLASS
         }`}
       >
         <div className="flex items-center justify-between gap-2">

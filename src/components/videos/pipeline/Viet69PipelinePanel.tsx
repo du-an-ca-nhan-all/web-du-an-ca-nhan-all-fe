@@ -5,6 +5,7 @@ import {
   ChevronLeft,
   ChevronRight,
   CloudUpload,
+  Eye,
   ListOrdered,
   Loader2,
 } from 'lucide-react';
@@ -17,6 +18,7 @@ import type {
 import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { formatDateTime, formatDurationSeconds } from '../../../utils/format';
+import { Viet69VideoDrawer } from '../viet69/Viet69VideoDrawer';
 import { Viet69JobStatusCards } from './Viet69JobStatusCards';
 import { Viet69ManualImportCard } from './Viet69ManualImportCard';
 
@@ -53,6 +55,7 @@ export function Viet69PipelinePanel({
   const [cooldownsData, setCooldownsData] = useState<Viet69ImportCooldownResponse | null>(null);
   const [cooldownsLoading, setCooldownsLoading] = useState(false);
   const [importingSlug, setImportingSlug] = useState<string | null>(null);
+  const [previewSlug, setPreviewSlug] = useState<string | null>(null);
 
   const loadQueue = useCallback(async () => {
     setQueueLoading(true);
@@ -213,19 +216,29 @@ export function Viet69PipelinePanel({
                       {slug}
                     </span>
                   </div>
-                  <button
-                    type="button"
-                    disabled={importingSlug === slug}
-                    onClick={() => void handleQuickImport(slug)}
-                    className="cursor-pointer shrink-0 inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-50"
-                  >
-                    {importingSlug === slug ? (
-                      <Loader2 className="h-3 w-3 animate-spin" />
-                    ) : (
-                      <CloudUpload className="h-3 w-3" />
-                    )}
-                    Import ngay
-                  </button>
+                  <div className="flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewSlug(slug)}
+                      className="cursor-pointer rounded-md border border-slate-200 dark:border-slate-700 p-1 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                      title="Xem chi tiết & streams trên Viet69"
+                    >
+                      <Eye className="h-3 w-3" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={importingSlug === slug}
+                      onClick={() => void handleQuickImport(slug)}
+                      className="cursor-pointer inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-50"
+                    >
+                      {importingSlug === slug ? (
+                        <Loader2 className="h-3 w-3 animate-spin" />
+                      ) : (
+                        <CloudUpload className="h-3 w-3" />
+                      )}
+                      Import ngay
+                    </button>
+                  </div>
                 </div>
               ))
             )}
@@ -291,14 +304,24 @@ export function Viet69PipelinePanel({
                         Còn {formatDurationSeconds(item.remainingSeconds ?? 0)}
                       </span>
                       {item.slug && (
-                        <button
-                          type="button"
-                          disabled={importingSlug === item.slug}
-                          onClick={() => void handleQuickImport(item.slug!)}
-                          className="cursor-pointer rounded-md border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-50"
-                        >
-                          {importingSlug === item.slug ? '...' : 'Thử lại'}
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setPreviewSlug(item.slug!)}
+                            className="cursor-pointer rounded-md border border-slate-200 dark:border-slate-700 p-1 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800"
+                            title="Xem chi tiết trên Viet69"
+                          >
+                            <Eye className="h-3 w-3" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={importingSlug === item.slug}
+                            onClick={() => void handleQuickImport(item.slug!)}
+                            className="cursor-pointer rounded-md border border-slate-200 dark:border-slate-700 px-2 py-0.5 text-[10px] font-medium text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 disabled:opacity-50"
+                          >
+                            {importingSlug === item.slug ? '...' : 'Thử lại'}
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -316,6 +339,16 @@ export function Viet69PipelinePanel({
           </div>
         </div>
       </div>
+      <Viet69VideoDrawer
+        targetVideo={previewSlug}
+        onClose={() => setPreviewSlug(null)}
+        onOpenDbInspector={onOpenDbInspector}
+        onImported={() => {
+          onImported();
+          void refreshAll();
+        }}
+        onAuthFailure={onAuthFailure}
+      />
     </div>
   );
 }
