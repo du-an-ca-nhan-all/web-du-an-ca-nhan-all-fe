@@ -15,7 +15,15 @@ export type GitHubSubTab =
 
 export type GitHubDomainFilter = 'all' | 'with_domain' | 'no_domain';
 
+export type VideosSubTab =
+  | 'catalog'
+  | 'urls'
+  | 'categories'
+  | 'viet69-explorer'
+  | 'viet69-pipeline';
+
 export const DEFAULT_GITHUB_TAB: GitHubSubTab = 'repositories';
+export const DEFAULT_VIDEOS_TAB: VideosSubTab = 'catalog';
 
 const VALID_MODULE_IDS = new Set<string>(ADMIN_MODULES.map((mod) => mod.id));
 const VALID_GITHUB_TABS = new Set<string>([
@@ -24,6 +32,13 @@ const VALID_GITHUB_TABS = new Set<string>([
   'upload',
   'root-domains',
   'tokens',
+]);
+const VALID_VIDEOS_TABS = new Set<string>([
+  'catalog',
+  'urls',
+  'categories',
+  'viet69-explorer',
+  'viet69-pipeline',
 ]);
 
 const NAVIGATE_EVENT = 'sac:navigate';
@@ -35,6 +50,9 @@ export interface AppRoute {
   githubOrg: string;
   githubDomainFilter: GitHubDomainFilter;
   githubSuperTokenOnly: boolean;
+  videosTab: VideosSubTab;
+  videosCategory: string;
+  videosType: string;
   isCanonical: boolean;
 }
 
@@ -45,6 +63,9 @@ export interface BuildAppUrlInput {
   githubOrg?: string;
   githubDomainFilter?: GitHubDomainFilter;
   githubSuperTokenOnly?: boolean;
+  videosTab?: VideosSubTab;
+  videosCategory?: string;
+  videosType?: string;
 }
 
 const ServerUrlContext = createContext<string>(`/${DEFAULT_MODULE_ID}`);
@@ -107,6 +128,21 @@ export function buildAppUrl(input: BuildAppUrlInput): string {
     return qs ? `/github-upload/${tab}?${qs}` : `/github-upload/${tab}`;
   }
 
+  if (input.moduleId === 'videos-manage') {
+    const tab = input.videosTab ?? DEFAULT_VIDEOS_TAB;
+    if (tab === 'catalog') {
+      const cat = input.videosCategory?.trim();
+      if (cat) params.set('category', cat);
+      const videoType = input.videosType?.trim();
+      if (videoType) params.set('type', videoType);
+    } else if (tab === 'urls') {
+      const videoType = input.videosType?.trim();
+      if (videoType) params.set('type', videoType);
+    }
+    const qs = params.toString();
+    return qs ? `/videos-manage/${tab}?${qs}` : `/videos-manage/${tab}`;
+  }
+
   return `/${input.moduleId}`;
 }
 
@@ -131,6 +167,9 @@ export function parseAppRoute(locationStr: string): AppRoute {
   let githubOrg = '';
   let githubDomainFilter: GitHubDomainFilter = 'all';
   let githubSuperTokenOnly = false;
+  let videosTab: VideosSubTab = DEFAULT_VIDEOS_TAB;
+  let videosCategory = '';
+  let videosType = '';
 
   if (moduleId === 'accounts') {
     serviceFilter = params.get('service')?.trim() || 'all';
@@ -150,6 +189,18 @@ export function parseAppRoute(locationStr: string): AppRoute {
       const rawSuper = params.get('super');
       githubSuperTokenOnly = rawSuper === '1' || rawSuper === 'true';
     }
+  } else if (moduleId === 'videos-manage') {
+    const secondSegment = segments[1] ?? '';
+    if (VALID_VIDEOS_TABS.has(secondSegment)) {
+      videosTab = secondSegment as VideosSubTab;
+    }
+
+    if (videosTab === 'catalog') {
+      videosCategory = params.get('category')?.trim() || '';
+      videosType = params.get('type')?.trim() || '';
+    } else if (videosTab === 'urls') {
+      videosType = params.get('type')?.trim() || '';
+    }
   }
 
   const canonicalUrl = buildAppUrl({
@@ -159,6 +210,9 @@ export function parseAppRoute(locationStr: string): AppRoute {
     githubOrg,
     githubDomainFilter,
     githubSuperTokenOnly,
+    videosTab,
+    videosCategory,
+    videosType,
   });
 
   const normalizedCurrent = rawSearch ? `${rawPathname}?${rawSearch}` : rawPathname;
@@ -170,6 +224,9 @@ export function parseAppRoute(locationStr: string): AppRoute {
     githubOrg,
     githubDomainFilter,
     githubSuperTokenOnly,
+    videosTab,
+    videosCategory,
+    videosType,
     isCanonical: hasValidModule && normalizedCurrent === canonicalUrl,
   };
 }

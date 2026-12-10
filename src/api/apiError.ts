@@ -12,6 +12,10 @@ export class ApiClientError extends Error {
     this.code = code;
     this.detail = detail;
   }
+
+  get isAuthFailure(): boolean {
+    return this.status === 401 || this.status === 403;
+  }
 }
 
 export function extractErrorMessage(body: unknown, status: number): { message: string; detail?: string } {

@@ -86,11 +86,12 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     id: 'videos-manage',
     path: '/videos-manage',
     group: 'ecosystem',
-    label: 'Videos Manage',
-    breadcrumb: 'Hệ sinh thái / Videos Manage',
-    description: 'Phân hệ quản trị nội dung video dự kiến tích hợp tiếp theo theo kiến trúc đa dịch vụ.',
+    label: 'Videos & Viet69',
+    breadcrumb: 'Hệ sinh thái / Videos Manage & Viet69',
+    description:
+      'Quản lý kho video, URL stream theo loại, danh mục category, duyệt & tải video Viet69 và theo dõi pipeline import tự động.',
     icon: Film,
-    status: 'planned',
+    status: 'active',
     serviceCodeHint: 'VIDEOS_MANAGE',
   },
   {

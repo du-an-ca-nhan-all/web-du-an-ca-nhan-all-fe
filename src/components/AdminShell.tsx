@@ -12,6 +12,7 @@ import { GitHubUploadView } from './GitHubUploadView';
 import { PlannedModuleView } from './PlannedModuleView';
 import { PostgresBackupView } from './PostgresBackupView';
 import { RolesCatalogView } from './RolesCatalogView';
+import { VideosManageView } from './VideosManageView';
 import { AdminSidebar } from './shell/AdminSidebar';
 import { AdminTopBar } from './shell/AdminTopBar';
 import { useAdminCoreData } from './shell/useAdminCoreData';
@@ -187,6 +188,10 @@ export function AdminShell() {
 
             {activeModuleId === 'postgres-backup' && (
               <PostgresBackupView onAuthFailure={handleAuthFailure} />
+            )}
+
+            {activeModuleId === 'videos-manage' && (
+              <VideosManageView onAuthFailure={handleAuthFailure} />
             )}
 
             {activeModuleId === 'connection-settings' && <ConnectionSettingsView />}
