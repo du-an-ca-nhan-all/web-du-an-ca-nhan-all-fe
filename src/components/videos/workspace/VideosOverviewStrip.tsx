@@ -125,9 +125,15 @@ export function VideosOverviewStrip({
                 Đang chạy
               </span>
             ) : crawlStatus.enabled ? (
-              <span className="text-[11px] text-blue-600 dark:text-blue-400">
-                {crawlStatus.storageMode || 'Sẵn sàng'}
-              </span>
+              crawlStatus.restingBetweenCycles ? (
+                <span className="text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                  Nghỉ chu kỳ
+                </span>
+              ) : (
+                <span className="text-[11px] text-blue-600 dark:text-blue-400">
+                  {crawlStatus.storageMode || 'Sẵn sàng'}
+                </span>
+              )
             ) : (
               <span className="text-[11px] text-amber-600 dark:text-amber-400">Đã tắt job</span>
             )

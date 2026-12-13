@@ -104,12 +104,22 @@ export function Viet69JobStatusCards({
                 className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                   crawl?.running
                     ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 animate-pulse'
-                    : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                    : status.restingBetweenCycles
+                      ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
+                      : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
                 }`}
               >
-                {crawl?.running ? 'RUNNING' : 'IDLE'}
+                {crawl?.running ? 'RUNNING' : status.restingBetweenCycles ? 'RESTING' : 'IDLE'}
               </span>
             </div>
+
+            {status.restingBetweenCycles && status.nextCycleAt && (
+              <div className="rounded-lg border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/30 px-3 py-2 text-[11px] text-amber-800 dark:text-amber-300">
+                Đang nghỉ giữa chu kỳ — chạy lại lúc{' '}
+                <strong className="font-mono">{formatDateTime(status.nextCycleAt)}</strong> (còn{' '}
+                {formatMsDuration((status.restRemainingSeconds ?? 0) * 1000)})
+              </div>
+            )}
 
             <div className="grid grid-cols-2 gap-2.5">
               <div className="rounded-lg bg-slate-50 dark:bg-slate-900/70 p-2.5">
@@ -229,7 +239,8 @@ export function Viet69JobStatusCards({
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 text-[11px]">
             {[
-              ['startPage → maxPage', `${cfg.startPage ?? '—'} → ${cfg.maxPage ?? '∞'}`],
+              ['startPage → endPage', `${cfg.startPage ?? '—'} → ${cfg.endPage ?? '—'}`],
+              ['cycleRest (m)', cfg.cycleRestMinutes ?? '—'],
               ['maxPagesPerCrawl', cfg.maxPagesPerCrawl ?? '—'],
               ['Queue (min / max)', `${cfg.minQueueSize ?? '—'} / ${cfg.maxQueueSize ?? '—'}`],
               ['crawlFixedDelay', cfg.crawlFixedDelay ?? '—'],

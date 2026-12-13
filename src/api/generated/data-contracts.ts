@@ -1677,14 +1677,16 @@ export interface OrganizationEntity {
 export interface PageCrawlConfigSnapshot {
   crawlFixedDelay?: string;
   /** @format int64 */
+  cycleRestMinutes?: number;
+  /** @format int32 */
+  endPage?: number;
+  /** @format int64 */
   failureCooldownMinutes?: number;
   /** @format int32 */
   importBatchSize?: number;
   importFixedRate?: string;
   /** @format int32 */
   importThreads?: number;
-  /** @format int32 */
-  maxPage?: number;
   /** @format int32 */
   maxPagesPerCrawl?: number;
   /** @format int32 */
@@ -2470,14 +2472,19 @@ export interface Viet69PageCrawlStatusResponse {
   /** Trạng thái chạy thực tế của job import video từ queue */
   importState?: ImportStateSnapshot;
   /**
-   * Số trang N tiếp theo sẽ được crawl
+   * Thời điểm dự kiến mở lại chu kỳ duyệt kế tiếp (UTC ISO-8601) nếu đang nghỉ
+   * @format date-time
+   */
+  nextCycleAt?: string;
+  /**
+   * Số trang tiếp theo sẽ được crawl (đã chuẩn hóa trong phạm vi duyệt)
    * @format int32
-   * @example 3
+   * @example 10
    */
   nextPage?: number;
   /**
    * URL trang tiếp theo sẽ được crawl
-   * @example "https://viet69.be/page/3/"
+   * @example "https://viet69.be/page/10/"
    */
   nextPageUrl?: string;
   /**
@@ -2486,6 +2493,14 @@ export interface Viet69PageCrawlStatusResponse {
    * @example 24
    */
   queueSize?: number;
+  /**
+   * Số giây còn lại của khoảng nghỉ giữa hai chu kỳ (0 nếu không nghỉ)
+   * @format int64
+   * @example 2400
+   */
+  restRemainingSeconds?: number;
+  /** Job duyệt trang đang trong khoảng nghỉ giữa hai chu kỳ hay không */
+  restingBetweenCycles?: boolean;
   /** Backend lưu trữ queue hiện tại (REDIS hoặc IN_MEMORY_FALLBACK) */
   storageMode?: string;
 }
