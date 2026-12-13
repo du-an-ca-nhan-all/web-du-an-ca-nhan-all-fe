@@ -2659,3 +2659,122 @@ export interface Viet69VideoStreamDto {
    */
   url?: string;
 }
+
+/** Số lượng video thiếu HUB_SERVER_M3U8_CUSTOM_DOMAIN phân tách theo 3 nhóm nguồn không giao nhau */
+export interface BackfillBacklogSnapshot {
+  /** @format int64 */
+  totalMissing?: number;
+  /** @format int64 */
+  withGoogle?: number;
+  /** @format int64 */
+  hubServerOnly?: number;
+  /** @format int64 */
+  catalogOnly?: number;
+}
+
+/** Cấu hình đang áp dụng cho backfill-job */
+export interface BackfillConfigSnapshot {
+  /** @format int32 */
+  batchSize?: number;
+  /** @format int32 */
+  threads?: number;
+  fixedDelay?: string;
+  initialDelay?: string;
+  /** @format int64 */
+  failureCooldownMinutes?: number;
+  /** @format int64 */
+  exhaustedCooldownMinutes?: number;
+  /** @format int64 */
+  maxFailureCooldownMinutes?: number;
+  /** @format int32 */
+  scanPageSize?: number;
+  /** @format int32 */
+  maxScanPages?: number;
+}
+
+export enum BackfillIdleReason {
+  NONE = "NONE",
+  ALL_BACKFILLED = "ALL_BACKFILLED",
+  ALL_CANDIDATES_IN_COOLDOWN = "ALL_CANDIDATES_IN_COOLDOWN",
+}
+
+export enum BackfillFailureCategory {
+  TRANSIENT = "TRANSIENT",
+  EXHAUSTED = "EXHAUSTED",
+}
+
+export interface BackfillRunSummary {
+  /** @format int32 */
+  processed?: number;
+  /** @format int32 */
+  imported?: number;
+  /** @format int32 */
+  skipped?: number;
+  /** @format int32 */
+  failed?: number;
+  idleReason?: BackfillIdleReason | "NONE" | "ALL_BACKFILLED" | "ALL_CANDIDATES_IN_COOLDOWN";
+}
+
+export interface BackfillRuntimeSnapshot {
+  running?: boolean;
+  currentVideoId?: string;
+  /** @format date-time */
+  lastRunAt?: string;
+  /** @format int64 */
+  lastDurationMs?: number;
+  lastError?: string;
+  lastSummary?: BackfillRunSummary;
+  /** @format int64 */
+  totalProcessed?: number;
+  /** @format int64 */
+  totalImported?: number;
+  /** @format int64 */
+  totalSkipped?: number;
+  /** @format int64 */
+  totalFailed?: number;
+}
+
+/** Trạng thái tổng quan của job tự động bổ sung HUB_SERVER_M3U8_CUSTOM_DOMAIN */
+export interface Viet69BackfillStatusResponse {
+  enabled?: boolean;
+  storageMode?: string;
+  backlog?: BackfillBacklogSnapshot;
+  /** @format int32 */
+  cooldownCount?: number;
+  /** @format date-time */
+  earliestRetryAfter?: string;
+  config?: BackfillConfigSnapshot;
+  runtimeState?: BackfillRuntimeSnapshot;
+}
+
+/** Thông tin chi tiết cooldown của một video trong backfill-job */
+export interface BackfillCooldownItem {
+  videoId?: string;
+  /** @format date-time */
+  retryAfter?: string;
+  /** @format int64 */
+  remainingSeconds?: number;
+  /** @format int32 */
+  failureCount?: number;
+  category?: BackfillFailureCategory | "TRANSIENT" | "EXHAUSTED";
+  lastError?: string;
+}
+
+/** Danh sách video đang trong thời gian chờ thử lại của job backfill HUB_SERVER_M3U8_CUSTOM_DOMAIN */
+export interface Viet69BackfillCooldownResponse {
+  /** @format int32 */
+  total?: number;
+  /** @format int32 */
+  offset?: number;
+  /** @format int32 */
+  limit?: number;
+  storageMode?: string;
+  items?: BackfillCooldownItem[];
+}
+
+export interface GetBackfillCooldownsParams {
+  /** @format int32 */
+  offset?: number;
+  /** @format int32 */
+  limit?: number;
+}

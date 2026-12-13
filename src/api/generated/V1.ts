@@ -41,6 +41,7 @@ import {
   GetAccountByIdParams,
   GetAllOrganizationsParams,
   GetAllTokensParams,
+  GetBackfillCooldownsParams,
   GetCommitsSummaryParams,
   GetFileMetadataParams,
   GetLatestBackupManifestParams,
@@ -121,6 +122,8 @@ import {
   VideoSexRemoteGitlabServiceModel,
   VideoUrlDecodeModel,
   VideoUrlSaveRequest,
+  Viet69BackfillCooldownResponse,
+  Viet69BackfillStatusResponse,
   Viet69ImportCooldownResponse,
   Viet69ImportQueueResponse,
   Viet69ImportRequest,
@@ -665,6 +668,38 @@ export class V1<SecurityDataType = unknown> {
       method: "GET",
       query: query,
       secure: true,
+      ...params,
+    });
+  /**
+   * @description Trả về danh sách phân trang các video bị lỗi gần đây sắp xếp theo retryAfter tăng dần, kèm số lần thất bại liên tiếp, phân loại lỗi và thông báo lỗi gần nhất.
+   *
+   * @tags X-video manage
+   * @name GetBackfillCooldowns
+   * @summary Xem danh sách video đang trong thời gian chờ thử lại của job backfill
+   * @request GET:/v1/api/viet69/backfill/cooldowns
+   */
+  getBackfillCooldowns = (
+    query: GetBackfillCooldownsParams = {},
+    params: RequestParams = {},
+  ) =>
+    this.http.request<Viet69BackfillCooldownResponse, any>({
+      path: `/v1/api/viet69/backfill/cooldowns`,
+      method: "GET",
+      query: query,
+      ...params,
+    });
+  /**
+   * @description Trả về cấu hình bật/tắt, backend lưu cooldown, số lượng video còn thiếu HUB_SERVER_M3U8_CUSTOM_DOMAIN theo 3 nhóm nguồn (GOOGLE, chỉ HUB_SERVER, chỉ danh mục), số lượng đang cooldown, mốc thử lại sớm nhất, kết quả lượt chạy gần nhất và bộ đếm tích lũy.
+   *
+   * @tags X-video manage
+   * @name GetBackfillStatus
+   * @summary Xem trạng thái tổng quan job bổ sung HUB_SERVER_M3U8_CUSTOM_DOMAIN
+   * @request GET:/v1/api/viet69/backfill/status
+   */
+  getBackfillStatus = (params: RequestParams = {}) =>
+    this.http.request<Viet69BackfillStatusResponse, any>({
+      path: `/v1/api/viet69/backfill/status`,
+      method: "GET",
       ...params,
     });
   /**
