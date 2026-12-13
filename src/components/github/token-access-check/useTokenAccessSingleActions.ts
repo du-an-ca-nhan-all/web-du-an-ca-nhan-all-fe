@@ -34,6 +34,7 @@ interface UseTokenAccessSingleActionsParams {
   setGrantingOrgKey: Dispatch<SetStateAction<string | null>>;
   setError: Dispatch<SetStateAction<string | null>>;
   syncCacheToParent: (nextOrgs: OrgResultsMap, nextRepos: RepoResultsMap) => void;
+  onOrganizationsUpdated?: () => void;
   onAuthFailure: (message: string) => void;
 }
 
@@ -51,6 +52,7 @@ export function useTokenAccessSingleActions({
   setGrantingOrgKey,
   setError,
   syncCacheToParent,
+  onOrganizationsUpdated,
   onAuthFailure,
 }: UseTokenAccessSingleActionsParams) {
   const { serverConfig } = useAuth();
@@ -155,6 +157,7 @@ export function useTokenAccessSingleActions({
       };
       setOrgResults(nextOrgs);
       syncCacheToParent(nextOrgs, repoResultsRef.current);
+      onOrganizationsUpdated?.();
       notify({
         tone: 'success',
         title: `Đã cấp quyền vào ${joinRes.org || orgSlug}`,
@@ -174,6 +177,7 @@ export function useTokenAccessSingleActions({
       const nextOrgs = { ...orgResultsRef.current, [key]: failedRes };
       setOrgResults(nextOrgs);
       syncCacheToParent(nextOrgs, repoResultsRef.current);
+      onOrganizationsUpdated?.();
       notify({
         tone: 'error',
         title: `Cấp quyền thất bại (${orgSlug})`,

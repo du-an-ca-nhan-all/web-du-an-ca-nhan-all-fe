@@ -16,6 +16,7 @@ interface UseInvitationActionsParams {
   stateFilter: InvitationStateFilter;
   pendingInvitations: GitHubOrgInvitationResponse[];
   onReload: (targetState: InvitationStateFilter) => Promise<void>;
+  onMembershipChanged?: () => void;
   onAuthFailure: (message: string) => void;
 }
 
@@ -24,6 +25,7 @@ export function useInvitationActions({
   stateFilter,
   pendingInvitations,
   onReload,
+  onMembershipChanged,
   onAuthFailure,
 }: UseInvitationActionsParams) {
   const { serverConfig } = useAuth();
@@ -73,6 +75,7 @@ export function useInvitationActions({
             : `Đã từ chối lời mời vào ${org}`,
           description: res.message || (res.role ? `Vai trò: ${res.role}` : undefined),
         });
+        onMembershipChanged?.();
         await onReload(stateFilter);
       } catch (err) {
         if (!mountedRef.current) return;
@@ -89,7 +92,7 @@ export function useInvitationActions({
         if (mountedRef.current) setActingKey(null);
       }
     },
-    [tokenId, submitInvitationAction, notify, onReload, stateFilter, onAuthFailure]
+    [tokenId, submitInvitationAction, notify, onMembershipChanged, onReload, stateFilter, onAuthFailure]
   );
 
   const handleAcceptAllPending = useCallback(async () => {
@@ -128,6 +131,7 @@ export function useInvitationActions({
       title: `Đã đồng ý ${okCount}/${pendingInvitations.length} lời mời`,
       description: errCount > 0 ? `Có ${errCount} lời mời gặp lỗi khi xử lý.` : undefined,
     });
+    if (okCount > 0) onMembershipChanged?.();
     await onReload(stateFilter);
   }, [
     tokenId,
@@ -135,6 +139,7 @@ export function useInvitationActions({
     submitInvitationAction,
     onAuthFailure,
     notify,
+    onMembershipChanged,
     onReload,
     stateFilter,
   ]);

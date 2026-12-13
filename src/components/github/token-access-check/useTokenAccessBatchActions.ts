@@ -42,6 +42,7 @@ interface UseTokenAccessBatchActionsParams {
   setStopping: Dispatch<SetStateAction<boolean>>;
   setError: Dispatch<SetStateAction<string | null>>;
   syncCacheToParent: (nextOrgs: OrgResultsMap, nextRepos: RepoResultsMap) => void;
+  onOrganizationsUpdated?: () => void;
   onAuthFailure: (message: string) => void;
 }
 
@@ -65,6 +66,7 @@ export function useTokenAccessBatchActions({
   setStopping,
   setError,
   syncCacheToParent,
+  onOrganizationsUpdated,
   onAuthFailure,
 }: UseTokenAccessBatchActionsParams) {
   const { serverConfig } = useAuth();
@@ -86,6 +88,7 @@ export function useTokenAccessBatchActions({
   const handleGrantMissingOrgs = async () => {
     if (!token) return;
     let latestOrgs = { ...orgResultsRef.current };
+    let grantedAny = false;
     await runSequentialBatch(runnerEnv, {
       mode: 'grant-orgs',
       targets: [...missingAccessOrgs],
@@ -99,6 +102,7 @@ export function useTokenAccessBatchActions({
           }),
           serverConfig.useProxy
         );
+        grantedAny = true;
         const grantedRes = buildGrantedOrgResult(latestOrgs[key], item.org, joinRes, token);
         latestOrgs = {
           ...latestOrgs,
@@ -117,7 +121,10 @@ export function useTokenAccessBatchActions({
         };
       },
       commitProgress: () => setOrgResults(latestOrgs),
-      syncFinal: () => syncCacheToParent(latestOrgs, repoResultsRef.current),
+      syncFinal: () => {
+        syncCacheToParent(latestOrgs, repoResultsRef.current);
+        if (grantedAny) onOrganizationsUpdated?.();
+      },
       buildSummaryToast: (ok, issues, stoppedEarly, total) => ({
         title: stoppedEarly
           ? `Đã dừng cấp quyền Org (${ok + issues}/${total})`

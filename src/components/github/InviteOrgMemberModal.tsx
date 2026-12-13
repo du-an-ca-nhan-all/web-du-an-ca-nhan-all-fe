@@ -10,6 +10,7 @@ export function InviteOrgMemberModal({
   inviterToken,
   allTokens,
   onClose,
+  onInvited,
   onAuthFailure,
 }: InviteOrgMemberModalProps) {
   const {
@@ -43,6 +44,7 @@ export function InviteOrgMemberModal({
     inviterToken,
     allTokens,
     onClose,
+    onInvited,
     onAuthFailure,
   });
 

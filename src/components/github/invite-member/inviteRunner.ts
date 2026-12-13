@@ -36,6 +36,7 @@ interface SingleInviteParams {
   payload: GitHubInviteOrgMemberRequest;
   inviteOrg: InviteOrgFn;
   mountedRef: MutableRefObject<boolean>;
+  onInvited?: () => void;
   onAuthFailure: (message: string) => void;
   setSubmitting: (value: boolean) => void;
   setSingleResult: (result: GitHubOrgInviteMemberResponse | null) => void;
@@ -48,6 +49,7 @@ export async function runSingleOrgInvite({
   payload,
   inviteOrg,
   mountedRef,
+  onInvited,
   onAuthFailure,
   setSubmitting,
   setSingleResult,
@@ -59,6 +61,7 @@ export async function runSingleOrgInvite({
     const res = await inviteOrg(targetOrg, payload);
     if (!mountedRef.current) return;
     setSingleResult(res);
+    onInvited?.();
     notify({
       tone: 'success',
       title: `Đã gửi lời mời vào ${res.org || targetOrg}`,
@@ -89,6 +92,7 @@ interface BatchInviteParams {
   inviteOrg: InviteOrgFn;
   stopRef: MutableRefObject<boolean>;
   mountedRef: MutableRefObject<boolean>;
+  onInvited?: () => void;
   onAuthFailure: (message: string) => void;
   setSubmitting: (value: boolean) => void;
   setStopping: (value: boolean) => void;
@@ -102,6 +106,7 @@ export async function runBatchOrgInvite({
   inviteOrg,
   stopRef,
   mountedRef,
+  onInvited,
   onAuthFailure,
   setSubmitting,
   setStopping,
@@ -195,6 +200,7 @@ export async function runBatchOrgInvite({
   setSubmitting(false);
   setStopping(false);
   setBatchState((prev) => (prev ? { ...prev, stopped: stoppedEarly } : null));
+  if (okCount > 0) onInvited?.();
 
   notify({
     tone: errCount === 0 && !stoppedEarly ? 'success' : okCount > 0 ? 'info' : 'error',

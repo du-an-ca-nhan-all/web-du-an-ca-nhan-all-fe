@@ -9,6 +9,10 @@ import type {
   TokenAccessCheckModalProps,
 } from './types';
 import {
+  deriveOrgResultsFromMembers,
+  mergeMemberAndLiveOrgResults,
+} from './memberAccess';
+import {
   computeAccessSummary,
   filterMissingAccessOrgs,
   filterScopedRepos,
@@ -26,6 +30,7 @@ export function useTokenAccessCheck({
   repositories,
   initialCache,
   onCacheUpdated,
+  onOrganizationsUpdated,
   onClose,
   onAuthFailure,
 }: TokenAccessCheckModalProps) {
@@ -36,6 +41,31 @@ export function useTokenAccessCheck({
 
   const [orgResults, setOrgResults] = useState<OrgResultsMap>({});
   const [repoResults, setRepoResults] = useState<RepoResultsMap>({});
+
+  const derivedOrgResults = useMemo(
+    () => deriveOrgResultsFromMembers(token, organizations),
+    [token, organizations]
+  );
+
+  const effectiveOrgResults = useMemo(
+    () => mergeMemberAndLiveOrgResults(derivedOrgResults, orgResults),
+    [derivedOrgResults, orgResults]
+  );
+
+  useEffect(() => {
+    setOrgResults((prev) => {
+      const next: OrgResultsMap = {};
+      let changed = false;
+      for (const [key, value] of Object.entries(prev)) {
+        if (key in derivedOrgResults) {
+          changed = true;
+        } else {
+          next[key] = value;
+        }
+      }
+      return changed ? next : prev;
+    });
+  }, [derivedOrgResults]);
 
   const [checkingOrgKey, setCheckingOrgKey] = useState<string | null>(null);
   const [checkingRepoKey, setCheckingRepoKey] = useState<string | null>(null);
@@ -54,8 +84,8 @@ export function useTokenAccessCheck({
   const onCacheUpdatedRef = useRef(onCacheUpdated);
   onCacheUpdatedRef.current = onCacheUpdated;
 
-  const orgResultsRef = useRef(orgResults);
-  orgResultsRef.current = orgResults;
+  const orgResultsRef = useRef(effectiveOrgResults);
+  orgResultsRef.current = effectiveOrgResults;
   const repoResultsRef = useRef(repoResults);
   repoResultsRef.current = repoResults;
 
@@ -112,13 +142,13 @@ export function useTokenAccessCheck({
   );
 
   const missingAccessOrgs = useMemo(
-    () => filterMissingAccessOrgs(normalizedOrgs, orgResults),
-    [normalizedOrgs, orgResults]
+    () => filterMissingAccessOrgs(normalizedOrgs, effectiveOrgResults),
+    [normalizedOrgs, effectiveOrgResults]
   );
 
   const visibleOrgs = useMemo(
-    () => filterVisibleOrgs(normalizedOrgs, orgResults, statusFilter, search),
-    [normalizedOrgs, orgResults, statusFilter, search]
+    () => filterVisibleOrgs(normalizedOrgs, effectiveOrgResults, statusFilter, search),
+    [normalizedOrgs, effectiveOrgResults, statusFilter, search]
   );
 
   const visibleRepos = useMemo(
@@ -127,8 +157,8 @@ export function useTokenAccessCheck({
   );
 
   const summary = useMemo(
-    () => computeAccessSummary(orgResults, scopedRepos, repoResults),
-    [orgResults, scopedRepos, repoResults]
+    () => computeAccessSummary(effectiveOrgResults, scopedRepos, repoResults),
+    [effectiveOrgResults, scopedRepos, repoResults]
   );
 
   const syncCacheToParent = useCallback(
@@ -154,6 +184,7 @@ export function useTokenAccessCheck({
     setGrantingOrgKey,
     setError,
     syncCacheToParent,
+    onOrganizationsUpdated,
     onAuthFailure,
   });
 
@@ -177,6 +208,7 @@ export function useTokenAccessCheck({
     setStopping,
     setError,
     syncCacheToParent,
+    onOrganizationsUpdated,
     onAuthFailure,
   });
 
@@ -191,7 +223,7 @@ export function useTokenAccessCheck({
     selectedRepoOrg,
     statusFilter,
     search,
-    orgResults,
+    orgResults: effectiveOrgResults,
     repoResults,
     checkingOrgKey,
     checkingRepoKey,

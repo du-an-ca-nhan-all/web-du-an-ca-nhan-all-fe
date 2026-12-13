@@ -17,6 +17,7 @@ export interface TokenAccessCheckModalProps {
   repositories: RepositoryEntity[];
   initialCache?: TokenAccessCheckCache | null;
   onCacheUpdated?: (tokenId: string, cache: TokenAccessCheckCache) => void;
+  onOrganizationsUpdated?: () => void;
   onClose: () => void;
   onAuthFailure: (message: string) => void;
 }

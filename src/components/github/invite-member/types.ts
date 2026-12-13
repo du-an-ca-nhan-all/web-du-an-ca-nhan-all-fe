@@ -5,6 +5,7 @@ export interface InviteOrgMemberModalProps {
   inviterToken: GitHubTokenResponse | null;
   allTokens: GitHubTokenResponse[];
   onClose: () => void;
+  onInvited?: () => void;
   onAuthFailure: (message: string) => void;
 }
 

@@ -21,12 +21,14 @@ export type { InvitationStateFilter };
 interface UseOrgInvitationsParams {
   token: GitHubTokenResponse | null;
   onPendingCountUpdated?: (tokenId: string, pendingCount: number) => void;
+  onMembershipChanged?: () => void;
   onAuthFailure: (message: string) => void;
 }
 
 export function useOrgInvitations({
   token,
   onPendingCountUpdated,
+  onMembershipChanged,
   onAuthFailure,
 }: UseOrgInvitationsParams) {
   const { serverConfig } = useAuth();
@@ -112,6 +114,7 @@ export function useOrgInvitations({
     stateFilter,
     pendingInvitations,
     onReload: loadInvitations,
+    onMembershipChanged,
     onAuthFailure,
   });
 

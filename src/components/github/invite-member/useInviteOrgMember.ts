@@ -26,6 +26,7 @@ export function useInviteOrgMember({
   inviterToken,
   allTokens,
   onClose,
+  onInvited,
   onAuthFailure,
 }: InviteOrgMemberModalProps) {
   const { serverConfig } = useAuth();
@@ -158,6 +159,7 @@ export function useInviteOrgMember({
         payload: built.payload,
         inviteOrg,
         mountedRef,
+        onInvited,
         onAuthFailure,
         setSubmitting,
         setSingleResult,
@@ -181,6 +183,7 @@ export function useInviteOrgMember({
       inviteOrg,
       stopRef,
       mountedRef,
+      onInvited,
       onAuthFailure,
       setSubmitting,
       setStopping,

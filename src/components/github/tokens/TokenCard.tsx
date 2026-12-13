@@ -9,9 +9,14 @@ import {
 import type {
   GitHubTokenAccountStatusResponse,
   GitHubTokenResponse,
+  OrganizationEntity,
 } from '../../../api';
 import { formatDateTime } from '../../../utils/format';
 import type { TokenAccessCheckCache } from '../TokenAccessCheckModal';
+import {
+  deriveOrgResultsFromMembers,
+  mergeMemberAndLiveOrgResults,
+} from '../token-access-check/memberAccess';
 import { hasOrgAdminAccess } from '../token-access-check/utils';
 import {
   TokenAccountStatusBadge,
@@ -28,6 +33,7 @@ interface TokenCardProps {
   isDeleting: boolean;
   isConfirming: boolean;
   copiedId: string | null;
+  organizations: OrganizationEntity[];
   cachedAccess?: TokenAccessCheckCache;
   statusCheckResult?: GitHubTokenAccountStatusResponse;
   pendingInvitationCount?: number;
@@ -54,6 +60,7 @@ export function TokenCard({
   isDeleting,
   isConfirming,
   copiedId,
+  organizations,
   cachedAccess,
   statusCheckResult,
   pendingInvitationCount,
@@ -75,7 +82,11 @@ export function TokenCard({
     isUpdating || isSyncing || isCheckingStatus || isDeleting || isBatchBusy;
   const effectiveAccountStatus =
     statusCheckResult?.accountStatus ?? item.accountStatus;
-  const checkedOrgs = cachedAccess ? Object.values(cachedAccess.orgs) : [];
+  const mergedOrgs = mergeMemberAndLiveOrgResults(
+    deriveOrgResultsFromMembers(item, organizations),
+    cachedAccess?.orgs
+  );
+  const checkedOrgs = Object.values(mergedOrgs);
   const checkedRepos = cachedAccess ? Object.values(cachedAccess.repos) : [];
   const hasCachedAccess = checkedOrgs.length > 0 || checkedRepos.length > 0;
   const okOrgsCount = checkedOrgs.filter((o) => hasOrgAdminAccess(o)).length;

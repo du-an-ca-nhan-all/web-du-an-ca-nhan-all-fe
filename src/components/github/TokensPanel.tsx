@@ -6,16 +6,10 @@ import type {
   OrganizationEntity,
   RepositoryEntity,
 } from '../../api';
-import { AddTokenModal } from './AddTokenModal';
-import { ImportOrgsModal } from './ImportOrgsModal';
-import { InviteOrgMemberModal } from './InviteOrgMemberModal';
-import { OrgInvitationsModal } from './OrgInvitationsModal';
-import {
-  TokenAccessCheckModal,
-  type TokenAccessCheckCache,
-} from './TokenAccessCheckModal';
+import type { TokenAccessCheckCache } from './TokenAccessCheckModal';
 import { TokenCard } from './tokens/TokenCard';
 import { TokensEmptyState } from './tokens/TokensEmptyState';
+import { TokensModals } from './tokens/TokensModals';
 import { TokensToolbar } from './tokens/TokensToolbar';
 import {
   ACCOUNT_STATUS_ORDER,
@@ -95,6 +89,18 @@ export function TokensPanel({
     },
     []
   );
+
+  const handleOrganizationsChanged = useCallback(() => {
+    setAccessCheckCaches((prev) => {
+      if (Object.keys(prev).length === 0) return prev;
+      const next: Record<string, TokenAccessCheckCache> = {};
+      for (const [tid, cache] of Object.entries(prev)) {
+        next[tid] = { orgs: {}, repos: cache.repos };
+      }
+      return next;
+    });
+    onOrganizationsImported();
+  }, [onOrganizationsImported]);
 
   const superTokens = useMemo(
     () => tokens.filter((t) => Boolean(t.isSuperToken) && Boolean(t.id)),
@@ -237,6 +243,7 @@ export function TokensPanel({
                   isDeleting={deletingId === id}
                   isConfirming={confirmDeleteId === id}
                   copiedId={copiedId}
+                  organizations={organizations}
                   cachedAccess={id ? accessCheckCaches[id] : undefined}
                   statusCheckResult={id ? statusCheckResults[id] : undefined}
                   pendingInvitationCount={id ? pendingInvitationCounts[id] : undefined}
@@ -259,44 +266,25 @@ export function TokensPanel({
         )}
       </section>
 
-      <AddTokenModal
-        open={addModalOpen}
-        onClose={() => setAddModalOpen(false)}
-        onCreated={onRefresh}
-        onAuthFailure={onAuthFailure}
-      />
-
-      <ImportOrgsModal
-        token={importTargetToken}
-        onClose={() => setImportTargetToken(null)}
-        onImported={() => onOrganizationsImported()}
-        onMembersPulled={() => onOrganizationsImported()}
-        onAuthFailure={onAuthFailure}
-      />
-
-      <InviteOrgMemberModal
-        inviterToken={inviteFromToken}
-        allTokens={tokens}
-        onClose={() => setInviteFromToken(null)}
-        onAuthFailure={onAuthFailure}
-      />
-
-      <OrgInvitationsModal
-        token={invitationsTargetToken}
-        onClose={() => setInvitationsTargetToken(null)}
-        onPendingCountUpdated={handlePendingCountUpdated}
-        onAuthFailure={onAuthFailure}
-      />
-
-      <TokenAccessCheckModal
-        token={accessCheckTargetToken}
+      <TokensModals
+        tokens={tokens}
         organizations={organizations}
         repositories={repositories}
-        initialCache={
-          accessCheckTargetToken?.id ? accessCheckCaches[accessCheckTargetToken.id] : null
-        }
-        onCacheUpdated={handleAccessCacheUpdated}
-        onClose={() => setAccessCheckTargetToken(null)}
+        addModalOpen={addModalOpen}
+        importTargetToken={importTargetToken}
+        inviteFromToken={inviteFromToken}
+        invitationsTargetToken={invitationsTargetToken}
+        accessCheckTargetToken={accessCheckTargetToken}
+        accessCheckCaches={accessCheckCaches}
+        onCloseAddModal={() => setAddModalOpen(false)}
+        onCloseImportModal={() => setImportTargetToken(null)}
+        onCloseInviteModal={() => setInviteFromToken(null)}
+        onCloseInvitationsModal={() => setInvitationsTargetToken(null)}
+        onCloseAccessCheckModal={() => setAccessCheckTargetToken(null)}
+        onRefreshTokens={onRefresh}
+        onOrganizationsChanged={handleOrganizationsChanged}
+        onPendingCountUpdated={handlePendingCountUpdated}
+        onAccessCacheUpdated={handleAccessCacheUpdated}
         onAuthFailure={onAuthFailure}
       />
     </>

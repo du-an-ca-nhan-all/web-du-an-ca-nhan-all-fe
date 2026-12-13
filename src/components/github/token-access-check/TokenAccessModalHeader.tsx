@@ -35,7 +35,7 @@ export function TokenAccessModalHeader({
           <TokenAccountStatusBadge status={token.accountStatus} compact />
         </div>
         <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
-          Kiểm tra riêng từng Organization hoặc từng Repository, hoặc chạy vòng lặp kiểm tra tất cả
+          Hiển thị quyền Organization theo Danh sách thành viên đã đồng bộ · Có thể kiểm tra trực tiếp hoặc cấp quyền tự động
         </p>
       </div>
       <button

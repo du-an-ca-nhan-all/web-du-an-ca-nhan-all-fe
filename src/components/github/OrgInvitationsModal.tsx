@@ -9,6 +9,7 @@ interface OrgInvitationsModalProps {
   token: GitHubTokenResponse | null;
   onClose: () => void;
   onPendingCountUpdated?: (tokenId: string, pendingCount: number) => void;
+  onMembershipChanged?: () => void;
   onAuthFailure: (message: string) => void;
 }
 
@@ -16,6 +17,7 @@ export function OrgInvitationsModal({
   token,
   onClose,
   onPendingCountUpdated,
+  onMembershipChanged,
   onAuthFailure,
 }: OrgInvitationsModalProps) {
   const {
@@ -40,6 +42,7 @@ export function OrgInvitationsModal({
   } = useOrgInvitations({
     token,
     onPendingCountUpdated,
+    onMembershipChanged,
     onAuthFailure,
   });
 
