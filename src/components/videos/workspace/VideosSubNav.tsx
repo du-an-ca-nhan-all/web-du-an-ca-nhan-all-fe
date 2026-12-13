@@ -1,5 +1,6 @@
-import { Activity, Compass, Film, FolderKanban, Link2 } from 'lucide-react';
+import { Activity, Compass, Eye, EyeOff, Film, FolderKanban, Link2, Settings } from 'lucide-react';
 import { buildAppUrl, isModifiedLinkEvent, type VideosSubTab } from '../../../utils/router';
+import { useVideosSettings } from '../settings/VideosSettingsContext';
 
 interface VideosSubNavProps {
   activeTab: VideosSubTab;
@@ -16,6 +17,9 @@ export function VideosSubNav({
   cooldownCount,
   onSelectTab,
 }: VideosSubNavProps) {
+  const { settings, toggleImageDisplayMode } = useVideosSettings();
+  const isFakeMode = settings.imageDisplayMode === 'fake';
+
   const tabs = [
     {
       id: 'catalog',
@@ -47,10 +51,15 @@ export function VideosSubNav({
           ? (queueSize ?? 0) + (cooldownCount ?? 0)
           : undefined,
     },
+    {
+      id: 'settings',
+      label: 'Cài đặt',
+      icon: Settings,
+    },
   ] as const;
 
   return (
-    <div className="border-b border-slate-200 dark:border-slate-800">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 dark:border-slate-800">
       <nav
         aria-label="Phân mục Videos Manage và Viet69"
         className="-mb-px flex items-center gap-1 overflow-x-auto"
@@ -93,6 +102,20 @@ export function VideosSubNav({
           );
         })}
       </nav>
+
+      <button
+        type="button"
+        onClick={toggleImageDisplayMode}
+        title="Chuyển nhanh giữa hiển thị ảnh gốc của video và ảnh fake"
+        className={`cursor-pointer mb-1.5 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${
+          isFakeMode
+            ? 'border-amber-200 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-950/60'
+            : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+        }`}
+      >
+        {isFakeMode ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
+        <span>{isFakeMode ? 'Ảnh: Fake' : 'Ảnh: Gốc'}</span>
+      </button>
     </div>
   );
 }

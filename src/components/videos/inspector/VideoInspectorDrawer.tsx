@@ -3,7 +3,6 @@ import {
   CloudUpload,
   Copy,
   ExternalLink,
-  ImageOff,
   Loader2,
   Plus,
   RefreshCw,
@@ -20,6 +19,7 @@ import {
   getVideoTypeBadgeClass,
   VIDEO_URL_TYPES,
 } from '../videoConstants';
+import { VideoThumbnailImage } from '../settings/VideoThumbnailImage';
 import { useVideoInspector } from './useVideoInspector';
 
 interface VideoInspectorDrawerProps {
@@ -183,16 +183,12 @@ export function VideoInspectorDrawer({
 
           {/* Metadata & Thumbnail Update */}
           <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
-            <div className="sm:col-span-2 aspect-video overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 flex items-center justify-center">
-              {inspector.imageUrlInput || detail?.imageUrl ? (
-                <img
-                  src={inspector.imageUrlInput || detail?.imageUrl}
-                  alt={detail?.title || videoId}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <ImageOff className="h-7 w-7 text-slate-400" />
-              )}
+            <div className="relative sm:col-span-2 aspect-video overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 flex items-center justify-center">
+              <VideoThumbnailImage
+                src={inspector.imageUrlInput || detail?.imageUrl}
+                alt={detail?.title || videoId}
+                seed={videoId}
+              />
             </div>
             <div className="sm:col-span-3 space-y-2 text-xs">
               <p className="text-slate-600 dark:text-slate-400">

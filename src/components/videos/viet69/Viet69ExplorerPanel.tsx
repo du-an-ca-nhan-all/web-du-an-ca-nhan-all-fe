@@ -9,7 +9,6 @@ import {
   Download,
   ExternalLink,
   Eye,
-  ImageOff,
   Loader2,
   RefreshCw,
   Search,
@@ -22,6 +21,7 @@ import type {
 } from '../../../api/generated/data-contracts';
 import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
+import { VideoThumbnailImage } from '../settings/VideoThumbnailImage';
 import { Viet69DownloadCard } from './Viet69DownloadCard';
 import { Viet69VideoDrawer } from './Viet69VideoDrawer';
 
@@ -293,18 +293,13 @@ export function Viet69ExplorerPanel({
                   onClick={() => setDrawerVideo(item.url || item.id || '')}
                   className="cursor-pointer relative aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-900 text-left"
                 >
-                  {item.thumbnailUrl ? (
-                    <img
-                      src={item.thumbnailUrl}
-                      alt={item.title || slug}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-slate-400">
-                      <ImageOff className="h-7 w-7" />
-                    </div>
-                  )}
+                  <VideoThumbnailImage
+                    src={item.thumbnailUrl}
+                    alt={item.title || slug}
+                    seed={slug}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
                   {status?.hasCustomDomainM3u8 && (
                     <span className="absolute right-2 top-2 inline-flex items-center gap-1 rounded bg-emerald-600/90 px-1.5 py-0.5 text-[10px] font-semibold text-white">
                       <CheckCircle2 className="h-3 w-3" />

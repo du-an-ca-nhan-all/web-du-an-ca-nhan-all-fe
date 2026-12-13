@@ -1,10 +1,11 @@
-import { AlertCircle, ChevronLeft, ChevronRight, Copy, Eye, Film, ImageOff } from 'lucide-react';
+import { AlertCircle, ChevronLeft, ChevronRight, Copy, Eye, Film } from 'lucide-react';
 import type {
   CategoryServiceModel,
   VideoSexRemoteGitlabServiceModel,
 } from '../../../api/generated/data-contracts';
 import { useCopyFeedback } from '../../../hooks/useCopyFeedback';
 import { formatDateTime } from '../../../utils/format';
+import { VideoThumbnailImage } from '../settings/VideoThumbnailImage';
 import { useVideoCatalog } from './useVideoCatalog';
 import { VideoCatalogToolbar } from './VideoCatalogToolbar';
 
@@ -111,18 +112,13 @@ export function VideoCatalogPanel({
                   onClick={() => onOpenInspector(videoId, video)}
                   className="cursor-pointer relative aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-900 text-left"
                 >
-                  {video.imageUrl ? (
-                    <img
-                      src={video.imageUrl}
-                      alt={video.title || videoId}
-                      loading="lazy"
-                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
-                  ) : (
-                    <div className="flex h-full w-full items-center justify-center text-slate-400">
-                      <ImageOff className="h-7 w-7" />
-                    </div>
-                  )}
+                  <VideoThumbnailImage
+                    src={video.imageUrl}
+                    alt={video.title || videoId}
+                    seed={videoId}
+                    loading="lazy"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                  />
                   {video.m3u8Url && (
                     <span className="absolute right-2 top-2 rounded bg-emerald-600/90 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
                       M3U8

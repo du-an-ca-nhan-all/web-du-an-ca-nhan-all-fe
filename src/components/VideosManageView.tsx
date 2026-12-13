@@ -5,6 +5,8 @@ import { VideoCatalogPanel } from './videos/catalog/VideoCatalogPanel';
 import { CategoriesPanel } from './videos/categories/CategoriesPanel';
 import { VideoInspectorDrawer } from './videos/inspector/VideoInspectorDrawer';
 import { Viet69PipelinePanel } from './videos/pipeline/Viet69PipelinePanel';
+import { VideosSettingsProvider } from './videos/settings/VideosSettingsContext';
+import { VideosSettingsPanel } from './videos/settings/VideosSettingsPanel';
 import { VideoUrlsPanel } from './videos/urls/VideoUrlsPanel';
 import { Viet69ExplorerPanel } from './videos/viet69/Viet69ExplorerPanel';
 import { useVideosWorkspaceData } from './videos/workspace/useVideosWorkspaceData';
@@ -66,6 +68,7 @@ export function VideosManageView({ onAuthFailure }: VideosManageViewProps) {
   }, [triggerCatalogRefresh, loadCategories, loadCrawlStatus]);
 
   return (
+    <VideosSettingsProvider>
     <div className="space-y-5">
       <VideosOverviewStrip
         activeTab={activeTab}
@@ -138,6 +141,8 @@ export function VideosManageView({ onAuthFailure }: VideosManageViewProps) {
         />
       )}
 
+      {activeTab === 'settings' && <VideosSettingsPanel />}
+
       <CreateVideoModal
         open={createModalOpen}
         categories={categories}
@@ -159,5 +164,6 @@ export function VideosManageView({ onAuthFailure }: VideosManageViewProps) {
         onAuthFailure={onAuthFailure}
       />
     </div>
+    </VideosSettingsProvider>
   );
 }

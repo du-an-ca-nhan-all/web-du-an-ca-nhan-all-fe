@@ -20,7 +20,8 @@ export type VideosSubTab =
   | 'urls'
   | 'categories'
   | 'viet69-explorer'
-  | 'viet69-pipeline';
+  | 'viet69-pipeline'
+  | 'settings';
 
 export const DEFAULT_GITHUB_TAB: GitHubSubTab = 'repositories';
 export const DEFAULT_VIDEOS_TAB: VideosSubTab = 'catalog';
@@ -39,6 +40,7 @@ const VALID_VIDEOS_TABS = new Set<string>([
   'categories',
   'viet69-explorer',
   'viet69-pipeline',
+  'settings',
 ]);
 
 const NAVIGATE_EVENT = 'sac:navigate';

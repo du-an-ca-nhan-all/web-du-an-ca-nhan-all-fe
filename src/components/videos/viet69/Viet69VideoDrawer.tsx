@@ -7,7 +7,6 @@ import {
   Download,
   ExternalLink,
   Eye,
-  ImageOff,
   Loader2,
   RefreshCw,
   Tag,
@@ -24,6 +23,7 @@ import { useToast } from '../../../context/ToastContext';
 import { useCopyFeedback } from '../../../hooks/useCopyFeedback';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import { formatFileSize } from '../../../utils/format';
+import { VideoThumbnailImage } from '../settings/VideoThumbnailImage';
 import { buildViet69DownloadUrl } from '../videoConstants';
 
 interface Viet69VideoDrawerProps {
@@ -244,16 +244,12 @@ export function Viet69VideoDrawer({
             info && (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-5 gap-4">
-                  <div className="sm:col-span-2 aspect-video overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 flex items-center justify-center">
-                    {info.thumbnailUrl ? (
-                      <img
-                        src={info.thumbnailUrl}
-                        alt={info.title || targetVideo}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <ImageOff className="h-7 w-7 text-slate-400" />
-                    )}
+                  <div className="relative sm:col-span-2 aspect-video overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-900 flex items-center justify-center">
+                    <VideoThumbnailImage
+                      src={info.thumbnailUrl}
+                      alt={info.title || targetVideo}
+                      seed={info.id || targetVideo}
+                    />
                   </div>
                   <div className="sm:col-span-3 space-y-2 text-xs">
                     {info.description && (
