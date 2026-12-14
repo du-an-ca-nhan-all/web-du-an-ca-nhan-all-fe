@@ -1,6 +1,7 @@
 import {
   Activity,
   ExternalLink,
+  Gauge,
   Loader2,
   Plus,
   RefreshCw,
@@ -32,9 +33,12 @@ interface TokensToolbarProps {
   checkingAllSuperTokens: boolean;
   checkingAllStatuses: boolean;
   batchStatusProgress: BatchStatusProgress | null;
+  checkingAllRateLimits: boolean;
+  batchRateLimitProgress: BatchStatusProgress | null;
   loading: boolean;
   onCheckAllSuperTokens: () => void;
   onCheckAllStatuses: () => void;
+  onCheckAllRateLimits: () => void;
   onRefresh: () => void;
   onOpenAddModal: () => void;
 }
@@ -53,13 +57,17 @@ export function TokensToolbar({
   checkingAllSuperTokens,
   checkingAllStatuses,
   batchStatusProgress,
+  checkingAllRateLimits,
+  batchRateLimitProgress,
   loading,
   onCheckAllSuperTokens,
   onCheckAllStatuses,
+  onCheckAllRateLimits,
   onRefresh,
   onOpenAddModal,
 }: TokensToolbarProps) {
-  const isBusyToolbar = loading || checkingAllStatuses || checkingAllSuperTokens;
+  const isBusyToolbar =
+    loading || checkingAllStatuses || checkingAllRateLimits || checkingAllSuperTokens;
 
   return (
     <div className="flex flex-col gap-3 border-b border-slate-200 dark:border-slate-800 px-5 py-4">
@@ -151,6 +159,25 @@ export function TokensToolbar({
               {checkingAllStatuses && batchStatusProgress
                 ? `Đang kiểm tra (${batchStatusProgress.current}/${batchStatusProgress.total})...`
                 : `Kiểm tra status (${visibleTokenCount})`}
+            </button>
+          )}
+
+          {visibleTokenCount > 0 && (
+            <button
+              type="button"
+              onClick={onCheckAllRateLimits}
+              disabled={isBusyToolbar}
+              title="Kiểm tra số lượt gọi GitHub API còn lại (theo giờ/phút, không trừ quota) cho các token đang hiển thị"
+              className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-sky-200 dark:border-sky-900/60 bg-sky-50/75 dark:bg-sky-950/35 px-3 py-2 text-xs font-medium text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-950/60 disabled:opacity-50 transition-colors whitespace-nowrap"
+            >
+              {checkingAllRateLimits ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Gauge className="h-3.5 w-3.5" />
+              )}
+              {checkingAllRateLimits && batchRateLimitProgress
+                ? `Đang đo lượt (${batchRateLimitProgress.current}/${batchRateLimitProgress.total})...`
+                : `Kiểm tra lượt gọi (${visibleTokenCount})`}
             </button>
           )}
 

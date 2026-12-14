@@ -11,15 +11,12 @@ import { TokenCard } from './tokens/TokenCard';
 import { TokensEmptyState } from './tokens/TokensEmptyState';
 import { TokensModals } from './tokens/TokensModals';
 import { TokensToolbar } from './tokens/TokensToolbar';
+import { type AccountStatusFilter } from './tokens/tokenAccountStatus';
 import {
-  ACCOUNT_STATUS_ORDER,
-  getAccountStatusMeta,
-  isProblemAccountStatus,
-  matchesAccountStatusFilter,
-  normalizeAccountStatus,
-  type AccountStatusFilter,
-  type AccountStatusValue,
-} from './tokens/tokenAccountStatus';
+  computeTokenStatusStats,
+  filterVisibleTokens,
+} from './tokens/tokenListUtils';
+import { useTokenRateLimit } from './tokens/useTokenRateLimit';
 import { useTokensActions } from './tokens/useTokensActions';
 import { useTokenStatusCheck } from './tokens/useTokenStatusCheck';
 
@@ -121,39 +118,28 @@ export function TokensPanel({
     onAuthFailure,
   });
 
-  const { statusCounts, problemCount } = useMemo(() => {
-    const counts = Object.fromEntries(
-      ACCOUNT_STATUS_ORDER.map((statusKey) => [statusKey, 0])
-    ) as Record<AccountStatusValue, number>;
-    let problems = 0;
+  const {
+    checkingRateLimitId,
+    batchRateLimitProgress,
+    checkingAllRateLimits,
+    rateLimitResults,
+    rateLimitError,
+    handleCheckRateLimit,
+    handleCheckAllRateLimits,
+    dismissRateLimitResult,
+  } = useTokenRateLimit({
+    onAuthFailure,
+  });
 
-    for (const item of tokens) {
-      const effectiveStatus = item.id
-        ? statusCheckResults[item.id]?.accountStatus ?? item.accountStatus
-        : item.accountStatus;
-      const normalized = normalizeAccountStatus(effectiveStatus);
-      counts[normalized] = (counts[normalized] ?? 0) + 1;
-      if (isProblemAccountStatus(normalized)) problems += 1;
-    }
+  const { statusCounts, problemCount } = useMemo(
+    () => computeTokenStatusStats(tokens, statusCheckResults),
+    [tokens, statusCheckResults]
+  );
 
-    return { statusCounts: counts, problemCount: problems };
-  }, [tokens, statusCheckResults]);
-
-  const visibleTokens = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return tokens.filter((item) => {
-      const effectiveStatus = item.id
-        ? statusCheckResults[item.id]?.accountStatus ?? item.accountStatus
-        : item.accountStatus;
-      if (!matchesAccountStatusFilter(effectiveStatus, statusFilter)) {
-        return false;
-      }
-      if (!q) return true;
-      const statusMeta = getAccountStatusMeta(effectiveStatus);
-      const hay = `${item.id ?? ''} ${item.accountUsername ?? ''} ${item.accountName ?? ''} ${item.accountEmail ?? ''} ${item.tokenPreview ?? ''} ${item.description ?? ''} ${statusMeta.value} ${statusMeta.label}`.toLowerCase();
-      return hay.includes(q);
-    });
-  }, [tokens, search, statusFilter, statusCheckResults]);
+  const visibleTokens = useMemo(
+    () => filterVisibleTokens(tokens, search, statusFilter, statusCheckResults),
+    [tokens, search, statusFilter, statusCheckResults]
+  );
 
   const {
     updatingId,
@@ -177,7 +163,7 @@ export function TokensPanel({
     onTokenOrgsChecked: handleTokenOrgsChecked,
   });
 
-  const combinedError = actionError || statusError || error;
+  const combinedError = actionError || statusError || rateLimitError || error;
 
   return (
     <>
@@ -196,9 +182,12 @@ export function TokensPanel({
           checkingAllSuperTokens={checkingAllSuperTokens}
           checkingAllStatuses={checkingAllStatuses}
           batchStatusProgress={batchStatusProgress}
+          checkingAllRateLimits={checkingAllRateLimits}
+          batchRateLimitProgress={batchRateLimitProgress}
           loading={loading}
           onCheckAllSuperTokens={() => void handleCheckAllSuperTokens()}
           onCheckAllStatuses={() => void handleCheckAllStatuses(visibleTokens)}
+          onCheckAllRateLimits={() => void handleCheckAllRateLimits(visibleTokens)}
           onRefresh={onRefresh}
           onOpenAddModal={() => setAddModalOpen(true)}
         />
@@ -239,13 +228,15 @@ export function TokensPanel({
                   isUpdating={updatingId === id}
                   isSyncing={syncingId === id}
                   isCheckingStatus={checkingStatusId === id}
-                  isBatchBusy={checkingAllStatuses}
+                  isCheckingRateLimit={checkingRateLimitId === id}
+                  isBatchBusy={checkingAllStatuses || checkingAllRateLimits}
                   isDeleting={deletingId === id}
                   isConfirming={confirmDeleteId === id}
                   copiedId={copiedId}
                   organizations={organizations}
                   cachedAccess={id ? accessCheckCaches[id] : undefined}
                   statusCheckResult={id ? statusCheckResults[id] : undefined}
+                  rateLimitResult={id ? rateLimitResults[id] : undefined}
                   pendingInvitationCount={id ? pendingInvitationCounts[id] : undefined}
                   onCopyId={(tokenId) => void handleCopyId(tokenId)}
                   onToggleFlags={(next) => void handleToggleFlags(item, next)}
@@ -255,6 +246,8 @@ export function TokensPanel({
                   onCheckAccess={() => setAccessCheckTargetToken(item)}
                   onCheckStatus={() => void handleCheckStatus(item)}
                   onDismissStatusResult={() => id && dismissStatusResult(id)}
+                  onCheckRateLimit={() => void handleCheckRateLimit(item)}
+                  onDismissRateLimitResult={() => id && dismissRateLimitResult(id)}
                   onSyncAccount={() => void handleSyncAccount(item)}
                   onRequestDelete={() => setConfirmDeleteId(id)}
                   onConfirmDelete={() => void handleDelete(item)}

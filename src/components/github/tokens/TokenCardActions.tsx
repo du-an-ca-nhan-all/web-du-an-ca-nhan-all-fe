@@ -1,6 +1,7 @@
 import {
   Activity,
   Building2,
+  Gauge,
   Loader2,
   Mail,
   ShieldCheck,
@@ -14,6 +15,7 @@ interface TokenCardActionsProps {
   isBusy: boolean;
   isSyncing: boolean;
   isCheckingStatus: boolean;
+  isCheckingRateLimit: boolean;
   isDeleting: boolean;
   isConfirming: boolean;
   pendingInvitationCount?: number;
@@ -22,6 +24,7 @@ interface TokenCardActionsProps {
   onOpenInvitations: () => void;
   onCheckAccess: () => void;
   onCheckStatus: () => void;
+  onCheckRateLimit: () => void;
   onSyncAccount: () => void;
   onRequestDelete: () => void;
   onConfirmDelete: () => void;
@@ -33,6 +36,7 @@ export function TokenCardActions({
   isBusy,
   isSyncing,
   isCheckingStatus,
+  isCheckingRateLimit,
   isDeleting,
   isConfirming,
   pendingInvitationCount,
@@ -41,6 +45,7 @@ export function TokenCardActions({
   onOpenInvitations,
   onCheckAccess,
   onCheckStatus,
+  onCheckRateLimit,
   onSyncAccount,
   onRequestDelete,
   onConfirmDelete,
@@ -107,6 +112,21 @@ export function TokenCardActions({
             <Activity className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
           )}
           {isCheckingStatus ? 'Đang kiểm tra...' : 'Kiểm tra status'}
+        </button>
+
+        <button
+          type="button"
+          disabled={isBusy || !id}
+          onClick={onCheckRateLimit}
+          title="Kiểm tra số lượt gọi GitHub API còn lại theo giờ/phút (không trừ quota)"
+          className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors"
+        >
+          {isCheckingRateLimit ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-sky-600 dark:text-sky-400" />
+          ) : (
+            <Gauge className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+          )}
+          {isCheckingRateLimit ? 'Đang đo lượt...' : 'Lượt gọi còn lại'}
         </button>
 
         <button

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import type {
   GitHubTokenAccountStatusResponse,
+  GitHubTokenRateLimitResponse,
   GitHubTokenResponse,
   OrganizationEntity,
 } from '../../../api';
@@ -22,6 +23,7 @@ import {
   TokenAccountStatusBadge,
   TokenStatusCheckBanner,
 } from './tokenAccountStatus';
+import { TokenRateLimitCard } from './tokenRateLimit';
 import { TokenCardActions } from './TokenCardActions';
 
 interface TokenCardProps {
@@ -29,6 +31,7 @@ interface TokenCardProps {
   isUpdating: boolean;
   isSyncing: boolean;
   isCheckingStatus: boolean;
+  isCheckingRateLimit: boolean;
   isBatchBusy: boolean;
   isDeleting: boolean;
   isConfirming: boolean;
@@ -36,6 +39,7 @@ interface TokenCardProps {
   organizations: OrganizationEntity[];
   cachedAccess?: TokenAccessCheckCache;
   statusCheckResult?: GitHubTokenAccountStatusResponse;
+  rateLimitResult?: GitHubTokenRateLimitResponse;
   pendingInvitationCount?: number;
   onCopyId: (id: string) => void;
   onToggleFlags: (next: { isActive?: boolean; isSuperToken?: boolean }) => void;
@@ -45,6 +49,8 @@ interface TokenCardProps {
   onCheckAccess: () => void;
   onCheckStatus: () => void;
   onDismissStatusResult: () => void;
+  onCheckRateLimit: () => void;
+  onDismissRateLimitResult: () => void;
   onSyncAccount: () => void;
   onRequestDelete: () => void;
   onConfirmDelete: () => void;
@@ -56,6 +62,7 @@ export function TokenCard({
   isUpdating,
   isSyncing,
   isCheckingStatus,
+  isCheckingRateLimit,
   isBatchBusy,
   isDeleting,
   isConfirming,
@@ -63,6 +70,7 @@ export function TokenCard({
   organizations,
   cachedAccess,
   statusCheckResult,
+  rateLimitResult,
   pendingInvitationCount,
   onCopyId,
   onToggleFlags,
@@ -72,6 +80,8 @@ export function TokenCard({
   onCheckAccess,
   onCheckStatus,
   onDismissStatusResult,
+  onCheckRateLimit,
+  onDismissRateLimitResult,
   onSyncAccount,
   onRequestDelete,
   onConfirmDelete,
@@ -79,7 +89,12 @@ export function TokenCard({
 }: TokenCardProps) {
   const id = item.id || '';
   const isBusy =
-    isUpdating || isSyncing || isCheckingStatus || isDeleting || isBatchBusy;
+    isUpdating ||
+    isSyncing ||
+    isCheckingStatus ||
+    isCheckingRateLimit ||
+    isDeleting ||
+    isBatchBusy;
   const effectiveAccountStatus =
     statusCheckResult?.accountStatus ?? item.accountStatus;
   const mergedOrgs = mergeMemberAndLiveOrgResults(
@@ -146,6 +161,15 @@ export function TokenCard({
             <TokenStatusCheckBanner
               result={statusCheckResult}
               onDismiss={onDismissStatusResult}
+            />
+          )}
+
+          {rateLimitResult && (
+            <TokenRateLimitCard
+              result={rateLimitResult}
+              isRefreshing={isCheckingRateLimit}
+              onRefresh={onCheckRateLimit}
+              onDismiss={onDismissRateLimitResult}
             />
           )}
 
@@ -219,6 +243,7 @@ export function TokenCard({
         isBusy={isBusy}
         isSyncing={isSyncing}
         isCheckingStatus={isCheckingStatus}
+        isCheckingRateLimit={isCheckingRateLimit}
         isDeleting={isDeleting}
         isConfirming={isConfirming}
         pendingInvitationCount={pendingInvitationCount}
@@ -227,6 +252,7 @@ export function TokenCard({
         onOpenInvitations={onOpenInvitations}
         onCheckAccess={onCheckAccess}
         onCheckStatus={onCheckStatus}
+        onCheckRateLimit={onCheckRateLimit}
         onSyncAccount={onSyncAccount}
         onRequestDelete={onRequestDelete}
         onConfirmDelete={onConfirmDelete}
