@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { OrganizationEntity } from '../../../api';
-import { parseClampedForkCount } from './forkHelpers';
-import { DEFAULT_BRANCH_ONLY, DEFAULT_SOURCE_REPO } from './types';
+import { isPresetSourceRepo, parseClampedForkCount } from './forkHelpers';
+import { DEFAULT_BRANCH_ONLY, DEFAULT_SOURCE_REPO, RANDOM_SOURCE_REPO } from './types';
 
 interface UseForkFormStateParams {
   open: boolean;
@@ -15,7 +15,9 @@ export function useForkFormState({ open, organizations, defaultOrg }: UseForkFor
   const [customOrg, setCustomOrg] = useState('');
   const [repoName, setRepoName] = useState('');
   const [domain, setDomain] = useState('');
+  const [useCustomSourceRepo, setUseCustomSourceRepo] = useState(false);
   const [sourceRepo, setSourceRepo] = useState(DEFAULT_SOURCE_REPO);
+  const [customSourceRepo, setCustomSourceRepo] = useState('');
   const [defaultBranchOnly, setDefaultBranchOnly] = useState(DEFAULT_BRANCH_ONLY);
   const [forkCountInput, setForkCountInput] = useState('1');
   const [showAdvanced, setShowAdvanced] = useState(false);
@@ -37,12 +39,34 @@ export function useForkFormState({ open, organizations, defaultOrg }: UseForkFor
   }, [open, organizations, defaultOrg]);
 
   const activeOrg = (useCustomOrg ? customOrg : selectedOrg).trim();
+  const activeSourceRepo = useCustomSourceRepo ? customSourceRepo : sourceRepo;
   const parsedForkCount = parseClampedForkCount(forkCountInput);
   const isForkOptionsModified =
-    sourceRepo !== DEFAULT_SOURCE_REPO || defaultBranchOnly !== DEFAULT_BRANCH_ONLY;
+    useCustomSourceRepo ||
+    sourceRepo !== DEFAULT_SOURCE_REPO ||
+    defaultBranchOnly !== DEFAULT_BRANCH_ONLY;
+
+  const handleToggleCustomSourceRepo = () => {
+    setUseCustomSourceRepo((prev) => {
+      if (!prev) {
+        if (!customSourceRepo.trim() && sourceRepo !== RANDOM_SOURCE_REPO) {
+          setCustomSourceRepo(sourceRepo);
+        }
+        return true;
+      }
+
+      const trimmedCustom = customSourceRepo.trim();
+      if (isPresetSourceRepo(trimmedCustom)) {
+        setSourceRepo(trimmedCustom);
+      }
+      return false;
+    });
+  };
 
   const handleResetForkDefaults = () => {
+    setUseCustomSourceRepo(false);
     setSourceRepo(DEFAULT_SOURCE_REPO);
+    setCustomSourceRepo('');
     setDefaultBranchOnly(DEFAULT_BRANCH_ONLY);
   };
 
@@ -62,8 +86,13 @@ export function useForkFormState({ open, organizations, defaultOrg }: UseForkFor
     setRepoName,
     domain,
     setDomain,
+    useCustomSourceRepo,
+    handleToggleCustomSourceRepo,
     sourceRepo,
     setSourceRepo,
+    customSourceRepo,
+    setCustomSourceRepo,
+    activeSourceRepo,
     defaultBranchOnly,
     setDefaultBranchOnly,
     forkCountInput,

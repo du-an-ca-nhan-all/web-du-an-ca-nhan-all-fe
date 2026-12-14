@@ -40,7 +40,7 @@ export function useForkRepo({
     forkCountInput,
     repoName,
     domain,
-    sourceRepo,
+    activeSourceRepo,
     defaultBranchOnly,
     clearCreatedFields,
   } = formState;
@@ -88,7 +88,7 @@ export function useForkRepo({
       forkCountInput,
       repoName,
       domain,
-      sourceRepo,
+      sourceRepo: activeSourceRepo,
     });
     if (!validated.ok) {
       setSubmitError(validated.error);

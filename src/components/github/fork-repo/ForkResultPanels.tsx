@@ -51,6 +51,11 @@ export function ForkResultPanels({
                   </span>
                   <ExternalLink className="h-3 w-3 shrink-0" />
                 </a>
+                {singleResult.result.sourceRepo && (
+                  <p className="mt-0.5 font-mono text-[11px] text-emerald-700/80 dark:text-emerald-300/80 truncate">
+                    Nguồn: {singleResult.result.sourceRepo}
+                  </p>
+                )}
               </div>
             </div>
             <button
@@ -137,6 +142,14 @@ export function ForkResultPanels({
                         </span>
                       )}
                     </div>
+                    {item.status === 'success' && item.sourceRepo && (
+                      <span
+                        className="font-mono text-[10px] text-slate-500 dark:text-slate-400 truncate max-w-[160px]"
+                        title={`Nguồn: ${item.sourceRepo}`}
+                      >
+                        ← {item.sourceRepo}
+                      </span>
+                    )}
                     {item.status === 'error' && item.message && (
                       <span
                         className="text-red-600 dark:text-red-400 truncate max-w-[180px]"

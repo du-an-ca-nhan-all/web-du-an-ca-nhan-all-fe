@@ -6,6 +6,7 @@ import {
 } from '../../../api';
 import { generateRandomRepoName } from '../../../utils/format';
 import { isAuthApiError } from '../../../utils/github';
+import { formatSourceRepoLabel, resolveSourceRepo } from './forkHelpers';
 import type { BatchForkLogItem, LastCreatedRepoInfo } from './types';
 
 export interface SingleForkParams {
@@ -35,9 +36,10 @@ export async function runSingleFork({
   trimmedDomain,
 }: SingleForkParams): Promise<SingleForkOutcome> {
   const finalName = generatedNameUsed ? generateRandomRepoName(16) : trimmedInputName;
+  const resolvedSourceRepo = resolveSourceRepo(trimmedSourceRepo);
   const payload: GitHubCreateForkRepoRequest = {
     name: finalName,
-    sourceRepo: trimmedSourceRepo,
+    sourceRepo: resolvedSourceRepo,
     defaultBranchOnly,
     ...(trimmedDomain ? { domain: trimmedDomain } : {}),
   };
@@ -117,9 +119,10 @@ export async function runBatchFork({
       ? generateRandomRepoName(16)
       : `${trimmedInputName}-${i + 1}`;
 
+    const resolvedSourceRepo = resolveSourceRepo(trimmedSourceRepo);
     const payload: GitHubCreateForkRepoRequest = {
       name: finalName,
-      sourceRepo: trimmedSourceRepo,
+      sourceRepo: resolvedSourceRepo,
       defaultBranchOnly,
     };
 
@@ -137,6 +140,7 @@ export async function runBatchFork({
         name: result.repoName || finalName,
         fullRepository: result.fullRepository || `${activeOrg}/${finalName}`,
         htmlUrl: result.htmlUrl,
+        sourceRepo: result.sourceRepo || formatSourceRepoLabel(resolvedSourceRepo),
         status: 'success',
         message: result.message,
       });
@@ -159,6 +163,7 @@ export async function runBatchFork({
         index: i + 1,
         name: finalName,
         fullRepository: `${activeOrg}/${finalName}`,
+        sourceRepo: formatSourceRepoLabel(resolvedSourceRepo),
         status: 'error',
         message: errMsg,
       });

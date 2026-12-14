@@ -29,8 +29,13 @@ export function ForkRepoModal({
     setRepoName,
     domain,
     setDomain,
+    useCustomSourceRepo,
+    handleToggleCustomSourceRepo,
     sourceRepo,
     setSourceRepo,
+    customSourceRepo,
+    setCustomSourceRepo,
+    activeSourceRepo,
     defaultBranchOnly,
     setDefaultBranchOnly,
     forkCountInput,
@@ -144,8 +149,13 @@ export function ForkRepoModal({
             <ForkAdvancedOptions
               showAdvanced={showAdvanced}
               onToggleAdvanced={() => setShowAdvanced((prev) => !prev)}
+              useCustomSourceRepo={useCustomSourceRepo}
+              onToggleCustomSourceRepo={handleToggleCustomSourceRepo}
               sourceRepo={sourceRepo}
               onChangeSourceRepo={setSourceRepo}
+              customSourceRepo={customSourceRepo}
+              onChangeCustomSourceRepo={setCustomSourceRepo}
+              activeSourceRepo={activeSourceRepo}
               defaultBranchOnly={defaultBranchOnly}
               onChangeDefaultBranchOnly={setDefaultBranchOnly}
               isModified={isForkOptionsModified}

@@ -1,10 +1,37 @@
 import {
   DEFAULT_SOURCE_REPO,
   MAX_BATCH_FORK_COUNT,
+  RANDOM_SOURCE_REPO,
   REPO_NAME_PATTERN,
+  SOURCE_REPO_PRESETS,
   type BatchForkLogItem,
   type ForkBatchState,
 } from './types';
+
+export function pickRandomSourceRepo(): string {
+  const index = Math.floor(Math.random() * SOURCE_REPO_PRESETS.length);
+  return SOURCE_REPO_PRESETS[index];
+}
+
+export function resolveSourceRepo(sourceRepo: string): string {
+  const trimmed = sourceRepo.trim();
+  if (!trimmed || trimmed === RANDOM_SOURCE_REPO) {
+    return pickRandomSourceRepo();
+  }
+  return trimmed;
+}
+
+export function formatSourceRepoLabel(sourceRepo: string): string {
+  const trimmed = sourceRepo.trim();
+  if (!trimmed || trimmed === RANDOM_SOURCE_REPO) {
+    return 'Ngẫu nhiên';
+  }
+  return trimmed.replace(/^https?:\/\/github\.com\//i, '');
+}
+
+export function isPresetSourceRepo(sourceRepo: string): boolean {
+  return (SOURCE_REPO_PRESETS as readonly string[]).includes(sourceRepo);
+}
 
 export function parseClampedForkCount(rawInput: string): number {
   const num = Number.parseInt(rawInput.trim(), 10);
