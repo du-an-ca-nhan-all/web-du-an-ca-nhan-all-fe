@@ -2,7 +2,6 @@ import type { GitHubCreateRepoResponse, OrganizationEntity } from '../../../api'
 
 export const SOURCE_REPO_PRESETS = [
   'https://github.com/apache/kafka',
-  'https://github.com/thanhlv-com/dev-support',
   'https://github.com/jtleek/datasharing',
   'https://github.com/ultraworkers/claw-code',
 ] as const;
