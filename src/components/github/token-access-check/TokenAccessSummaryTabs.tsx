@@ -1,4 +1,4 @@
-import { Building2, GitFork, Play, Square, UserPlus } from 'lucide-react';
+import { Building2, GitFork, LogOut, Play, Square, UserPlus } from 'lucide-react';
 import type { BatchProgress, ResultTab } from './types';
 
 interface TokenAccessSummaryTabsProps {
@@ -6,12 +6,14 @@ interface TokenAccessSummaryTabsProps {
   orgCount: number;
   scopedRepoCount: number;
   missingAccessOrgCount: number;
+  joinedOrgCount: number;
   batchProgress: BatchProgress | null;
   stopping: boolean;
   isRunning: boolean;
   onSelectTab: (tab: ResultTab) => void;
   onStopBatch: () => void;
   onGrantMissingOrgs: () => void;
+  onLeaveJoinedOrgs: () => void;
   onCheckAllOrgs: () => void;
   onCheckAllRepos: () => void;
 }
@@ -21,12 +23,14 @@ export function TokenAccessSummaryTabs({
   orgCount,
   scopedRepoCount,
   missingAccessOrgCount,
+  joinedOrgCount,
   batchProgress,
   stopping,
   isRunning,
   onSelectTab,
   onStopBatch,
   onGrantMissingOrgs,
+  onLeaveJoinedOrgs,
   onCheckAllOrgs,
   onCheckAllRepos,
 }: TokenAccessSummaryTabsProps) {
@@ -74,7 +78,9 @@ export function TokenAccessSummaryTabs({
               ? 'Đang dừng...'
               : batchProgress.mode === 'grant-orgs'
                 ? 'Dừng cấp quyền'
-                : 'Dừng kiểm tra'}
+                : batchProgress.mode === 'leave-orgs'
+                  ? 'Dừng rời Org'
+                  : 'Dừng kiểm tra'}
           </button>
         ) : activeTab === 'organizations' ? (
           <>
@@ -88,6 +94,18 @@ export function TokenAccessSummaryTabs({
               >
                 <UserPlus className="h-3.5 w-3.5" />
                 Cấp quyền Admin ({missingAccessOrgCount})
+              </button>
+            )}
+            {joinedOrgCount > 0 && (
+              <button
+                type="button"
+                disabled={isRunning}
+                onClick={onLeaveJoinedOrgs}
+                title="Tự động chạy vòng lặp rời từng Organization đang tham gia (ưu tiên token admin khác của org, fallback tự rời nếu đang là admin)"
+                className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 dark:bg-rose-600 dark:hover:bg-rose-500 px-3.5 py-1.5 text-xs font-medium text-white disabled:opacity-50 transition-colors whitespace-nowrap"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+                Rời tất cả Org ({joinedOrgCount})
               </button>
             )}
             <button

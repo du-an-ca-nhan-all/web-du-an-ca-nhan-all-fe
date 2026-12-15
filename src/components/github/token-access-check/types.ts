@@ -24,7 +24,7 @@ export interface TokenAccessCheckModalProps {
 
 export type ResultTab = 'organizations' | 'repositories';
 export type StatusFilter = 'all' | 'ok' | 'issues' | 'unchecked';
-export type BatchMode = ResultTab | 'grant-orgs';
+export type BatchMode = ResultTab | 'grant-orgs' | 'leave-orgs';
 
 export type OrgResultsMap = Record<string, GitHubTokenOrgAccessCheckResponse>;
 export type RepoResultsMap = Record<string, GitHubTokenRepoAccessCheckResponse>;

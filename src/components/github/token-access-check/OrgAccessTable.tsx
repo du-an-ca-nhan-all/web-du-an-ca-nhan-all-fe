@@ -7,9 +7,11 @@ interface OrgAccessTableProps {
   orgResults: OrgResultsMap;
   checkingOrgKey: string | null;
   grantingOrgKey: string | null;
+  leavingOrgKey: string | null;
   isRunning: boolean;
   onCheckOrg: (orgSlug: string) => void;
   onGrantOrg: (orgSlug: string) => void;
+  onLeaveOrg: (orgSlug: string) => void;
 }
 
 export function OrgAccessTable({
@@ -18,9 +20,11 @@ export function OrgAccessTable({
   orgResults,
   checkingOrgKey,
   grantingOrgKey,
+  leavingOrgKey,
   isRunning,
   onCheckOrg,
   onGrantOrg,
+  onLeaveOrg,
 }: OrgAccessTableProps) {
   if (visibleOrgs.length === 0) {
     return (
@@ -56,9 +60,11 @@ export function OrgAccessTable({
                 result={orgResults[key]}
                 isRowChecking={checkingOrgKey === key}
                 isRowGranting={grantingOrgKey === key}
+                isRowLeaving={leavingOrgKey === key}
                 isRunning={isRunning}
                 onCheckOrg={onCheckOrg}
                 onGrantOrg={onGrantOrg}
+                onLeaveOrg={onLeaveOrg}
               />
             );
           })}

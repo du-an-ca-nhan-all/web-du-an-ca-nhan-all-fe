@@ -12,6 +12,7 @@ import {
   deriveOrgResultsFromMembers,
   mergeMemberAndLiveOrgResults,
 } from './memberAccess';
+import { filterJoinedOrgs } from './orgActionUtils';
 import {
   computeAccessSummary,
   filterMissingAccessOrgs,
@@ -22,6 +23,7 @@ import {
   normalizeRepositories,
 } from './utils';
 import { useTokenAccessBatchActions } from './useTokenAccessBatchActions';
+import { useTokenAccessLeaveActions } from './useTokenAccessLeaveActions';
 import { useTokenAccessSingleActions } from './useTokenAccessSingleActions';
 
 export function useTokenAccessCheck({
@@ -38,15 +40,20 @@ export function useTokenAccessCheck({
   const [selectedRepoOrg, setSelectedRepoOrg] = useState('');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [search, setSearch] = useState('');
-
   const [orgResults, setOrgResults] = useState<OrgResultsMap>({});
   const [repoResults, setRepoResults] = useState<RepoResultsMap>({});
+  const [checkingOrgKey, setCheckingOrgKey] = useState<string | null>(null);
+  const [checkingRepoKey, setCheckingRepoKey] = useState<string | null>(null);
+  const [grantingOrgKey, setGrantingOrgKey] = useState<string | null>(null);
+  const [leavingOrgKey, setLeavingOrgKey] = useState<string | null>(null);
+  const [batchProgress, setBatchProgress] = useState<BatchProgress | null>(null);
+  const [stopping, setStopping] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const derivedOrgResults = useMemo(
     () => deriveOrgResultsFromMembers(token, organizations),
     [token, organizations]
   );
-
   const effectiveOrgResults = useMemo(
     () => mergeMemberAndLiveOrgResults(derivedOrgResults, orgResults),
     [derivedOrgResults, orgResults]
@@ -57,25 +64,14 @@ export function useTokenAccessCheck({
       const next: OrgResultsMap = {};
       let changed = false;
       for (const [key, value] of Object.entries(prev)) {
-        if (key in derivedOrgResults) {
-          changed = true;
-        } else {
-          next[key] = value;
-        }
+        if (key in derivedOrgResults) changed = true;
+        else next[key] = value;
       }
       return changed ? next : prev;
     });
   }, [derivedOrgResults]);
 
-  const [checkingOrgKey, setCheckingOrgKey] = useState<string | null>(null);
-  const [checkingRepoKey, setCheckingRepoKey] = useState<string | null>(null);
-  const [grantingOrgKey, setGrantingOrgKey] = useState<string | null>(null);
-  const [batchProgress, setBatchProgress] = useState<BatchProgress | null>(null);
-  const [stopping, setStopping] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
   const tokenId = token?.id || '';
-
   const stopRef = useRef(false);
   const mountedRef = useRef(true);
   const activeTokenIdRef = useRef(tokenId);
@@ -83,7 +79,6 @@ export function useTokenAccessCheck({
 
   const onCacheUpdatedRef = useRef(onCacheUpdated);
   onCacheUpdatedRef.current = onCacheUpdated;
-
   const orgResultsRef = useRef(effectiveOrgResults);
   orgResultsRef.current = effectiveOrgResults;
   const repoResultsRef = useRef(repoResults);
@@ -105,6 +100,7 @@ export function useTokenAccessCheck({
     setCheckingOrgKey(null);
     setCheckingRepoKey(null);
     setGrantingOrgKey(null);
+    setLeavingOrgKey(null);
     setActiveTab('organizations');
     setSelectedRepoOrg('');
     setStatusFilter('all');
@@ -121,41 +117,32 @@ export function useTokenAccessCheck({
   }, [tokenId]);
 
   const isRunning = Boolean(
-    checkingOrgKey || checkingRepoKey || grantingOrgKey || batchProgress
+    checkingOrgKey || checkingRepoKey || grantingOrgKey || leavingOrgKey || batchProgress
   );
-
   useEscapeKey(Boolean(tokenId) && !isRunning, onClose);
 
-  const normalizedOrgs = useMemo(
-    () => normalizeOrganizations(organizations),
-    [organizations]
-  );
-
-  const normalizedRepos = useMemo(
-    () => normalizeRepositories(repositories),
-    [repositories]
-  );
-
+  const normalizedOrgs = useMemo(() => normalizeOrganizations(organizations), [organizations]);
+  const normalizedRepos = useMemo(() => normalizeRepositories(repositories), [repositories]);
   const scopedRepos = useMemo(
     () => filterScopedRepos(normalizedRepos, selectedRepoOrg),
     [normalizedRepos, selectedRepoOrg]
   );
-
   const missingAccessOrgs = useMemo(
     () => filterMissingAccessOrgs(normalizedOrgs, effectiveOrgResults),
     [normalizedOrgs, effectiveOrgResults]
   );
-
+  const joinedOrgs = useMemo(
+    () => filterJoinedOrgs(normalizedOrgs, effectiveOrgResults),
+    [normalizedOrgs, effectiveOrgResults]
+  );
   const visibleOrgs = useMemo(
     () => filterVisibleOrgs(normalizedOrgs, effectiveOrgResults, statusFilter, search),
     [normalizedOrgs, effectiveOrgResults, statusFilter, search]
   );
-
   const visibleRepos = useMemo(
     () => filterVisibleRepos(scopedRepos, repoResults, statusFilter, search),
     [scopedRepos, repoResults, statusFilter, search]
   );
-
   const summary = useMemo(
     () => computeAccessSummary(effectiveOrgResults, scopedRepos, repoResults),
     [effectiveOrgResults, scopedRepos, repoResults]
@@ -170,7 +157,7 @@ export function useTokenAccessCheck({
     [tokenId]
   );
 
-  const singleActions = useTokenAccessSingleActions({
+  const sharedParams = {
     token,
     tokenId,
     mountedRef,
@@ -178,38 +165,41 @@ export function useTokenAccessCheck({
     orgResultsRef,
     repoResultsRef,
     setOrgResults,
-    setRepoResults,
-    setCheckingOrgKey,
-    setCheckingRepoKey,
-    setGrantingOrgKey,
     setError,
     syncCacheToParent,
     onOrganizationsUpdated,
     onAuthFailure,
+  };
+
+  const singleActions = useTokenAccessSingleActions({
+    ...sharedParams,
+    setRepoResults,
+    setCheckingOrgKey,
+    setCheckingRepoKey,
+    setGrantingOrgKey,
   });
 
   const batchActions = useTokenAccessBatchActions({
-    token,
-    tokenId,
+    ...sharedParams,
     normalizedOrgs,
     missingAccessOrgs,
     scopedRepos,
     stopRef,
-    mountedRef,
-    activeTokenIdRef,
-    orgResultsRef,
-    repoResultsRef,
-    setOrgResults,
     setRepoResults,
     setCheckingOrgKey,
     setCheckingRepoKey,
     setGrantingOrgKey,
     setBatchProgress,
     setStopping,
-    setError,
-    syncCacheToParent,
-    onOrganizationsUpdated,
-    onAuthFailure,
+  });
+
+  const leaveActions = useTokenAccessLeaveActions({
+    ...sharedParams,
+    joinedOrgs,
+    stopRef,
+    setLeavingOrgKey,
+    setBatchProgress,
+    setStopping,
   });
 
   const handleSelectTab = (tab: ResultTab) => {
@@ -228,6 +218,7 @@ export function useTokenAccessCheck({
     checkingOrgKey,
     checkingRepoKey,
     grantingOrgKey,
+    leavingOrgKey,
     batchProgress,
     stopping,
     error,
@@ -236,6 +227,7 @@ export function useTokenAccessCheck({
     normalizedRepos,
     scopedRepos,
     missingAccessOrgs,
+    joinedOrgs,
     visibleOrgs,
     visibleRepos,
     summary,
@@ -245,5 +237,6 @@ export function useTokenAccessCheck({
     handleSelectTab,
     ...singleActions,
     ...batchActions,
+    ...leaveActions,
   };
 }

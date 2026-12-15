@@ -3,11 +3,13 @@ import {
   CheckCircle2,
   ExternalLink,
   Loader2,
+  LogOut,
   RefreshCw,
   UserPlus,
   XCircle,
 } from 'lucide-react';
 import type { GitHubTokenOrgAccessCheckResponse } from '../../../api';
+import { hasOrgMembership } from './orgActionUtils';
 import type { NormalizedOrgTarget } from './types';
 import { buildGitHubOrgUrl, hasOrgAdminAccess } from './utils';
 
@@ -16,9 +18,11 @@ interface OrgAccessRowProps {
   result?: GitHubTokenOrgAccessCheckResponse;
   isRowChecking: boolean;
   isRowGranting: boolean;
+  isRowLeaving: boolean;
   isRunning: boolean;
   onCheckOrg: (orgSlug: string) => void;
   onGrantOrg: (orgSlug: string) => void;
+  onLeaveOrg: (orgSlug: string) => void;
 }
 
 export function OrgAccessRow({
@@ -26,21 +30,26 @@ export function OrgAccessRow({
   result,
   isRowChecking,
   isRowGranting,
+  isRowLeaving,
   isRunning,
   onCheckOrg,
   onGrantOrg,
+  onLeaveOrg,
 }: OrgAccessRowProps) {
   const isAdmin = hasOrgAdminAccess(result);
   const isNonAdminMember = Boolean(result?.accessible && !isAdmin);
+  const canLeave = hasOrgMembership(result);
 
   return (
     <tr
       className={`transition-colors ${
-        isRowGranting
-          ? 'bg-emerald-50/50 dark:bg-emerald-950/20'
-          : isRowChecking
-            ? 'bg-blue-50/50 dark:bg-blue-950/20'
-            : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/35'
+        isRowLeaving
+          ? 'bg-rose-50/50 dark:bg-rose-950/20'
+          : isRowGranting
+            ? 'bg-emerald-50/50 dark:bg-emerald-950/20'
+            : isRowChecking
+              ? 'bg-blue-50/50 dark:bg-blue-950/20'
+              : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/35'
       }`}
     >
       <td className="py-2.5 pl-4 pr-3 font-mono font-semibold text-slate-900 dark:text-slate-100 whitespace-nowrap">
@@ -65,7 +74,12 @@ export function OrgAccessRow({
         </div>
       </td>
       <td className="py-2.5 px-3 whitespace-nowrap">
-        {isRowGranting ? (
+        {isRowLeaving ? (
+          <span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
+            <Loader2 className="h-3 w-3 animate-spin" />
+            Đang rời Org...
+          </span>
+        ) : isRowGranting ? (
           <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
             <Loader2 className="h-3 w-3 animate-spin" />
             Đang cấp quyền...
@@ -119,6 +133,22 @@ export function OrgAccessRow({
                 <UserPlus className="h-3 w-3" />
               )}
               {isNonAdminMember ? 'Nâng lên Admin' : 'Cấp quyền Admin'}
+            </button>
+          )}
+          {canLeave && (
+            <button
+              type="button"
+              disabled={isRunning}
+              onClick={() => onLeaveOrg(item.org)}
+              title="Rời khỏi Organization này ngay lập tức (dùng token admin khác của org hoặc tự rời nếu đang là admin)"
+              className="cursor-pointer inline-flex items-center gap-1 rounded-md border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-2.5 py-1 text-[11px] font-medium text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 disabled:opacity-50 transition-colors"
+            >
+              {isRowLeaving ? (
+                <Loader2 className="h-3 w-3 animate-spin" />
+              ) : (
+                <LogOut className="h-3 w-3" />
+              )}
+              Rời Org
             </button>
           )}
           <button

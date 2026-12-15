@@ -44,12 +44,14 @@ export function TokenAccessCheckModal(props: TokenAccessCheckModalProps) {
           orgCount={state.normalizedOrgs.length}
           scopedRepoCount={state.scopedRepos.length}
           missingAccessOrgCount={state.missingAccessOrgs.length}
+          joinedOrgCount={state.joinedOrgs.length}
           batchProgress={state.batchProgress}
           stopping={state.stopping}
           isRunning={state.isRunning}
           onSelectTab={state.handleSelectTab}
           onStopBatch={state.handleStopBatch}
           onGrantMissingOrgs={() => void state.handleGrantMissingOrgs()}
+          onLeaveJoinedOrgs={() => void state.handleLeaveJoinedOrgs()}
           onCheckAllOrgs={() => void state.handleCheckAllOrgs()}
           onCheckAllRepos={() => void state.handleCheckAllRepos()}
         />
@@ -83,9 +85,11 @@ export function TokenAccessCheckModal(props: TokenAccessCheckModalProps) {
               orgResults={state.orgResults}
               checkingOrgKey={state.checkingOrgKey}
               grantingOrgKey={state.grantingOrgKey}
+              leavingOrgKey={state.leavingOrgKey}
               isRunning={state.isRunning}
               onCheckOrg={(orgSlug) => void state.checkSingleOrg(orgSlug)}
               onGrantOrg={(orgSlug) => void state.grantSingleOrg(orgSlug)}
+              onLeaveOrg={(orgSlug) => void state.leaveSingleOrg(orgSlug)}
             />
           ) : (
             <RepoAccessTable

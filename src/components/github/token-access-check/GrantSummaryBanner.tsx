@@ -18,6 +18,8 @@ export function GrantSummaryBanner({
   summary,
 }: GrantSummaryBannerProps) {
   const isGrantMode = batchProgress?.mode === 'grant-orgs';
+  const isLeaveMode = batchProgress?.mode === 'leave-orgs';
+  const isMutationMode = isGrantMode || isLeaveMode;
   const progressPercent = batchProgress
     ? Math.min(
         100,
@@ -42,7 +44,9 @@ export function GrantSummaryBanner({
           className={`rounded-xl border p-3.5 space-y-2 ${
             isGrantMode
               ? 'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/60 dark:bg-emerald-950/25'
-              : 'border-blue-200 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/25'
+              : isLeaveMode
+                ? 'border-rose-200 dark:border-rose-900/60 bg-rose-50/60 dark:bg-rose-950/25'
+                : 'border-blue-200 dark:border-blue-900/60 bg-blue-50/60 dark:bg-blue-950/25'
           }`}
         >
           <div className="flex items-center justify-between gap-2 text-xs">
@@ -51,23 +55,27 @@ export function GrantSummaryBanner({
                 className={`h-3.5 w-3.5 animate-spin ${
                   isGrantMode
                     ? 'text-emerald-600 dark:text-emerald-400'
-                    : 'text-blue-600 dark:text-blue-400'
+                    : isLeaveMode
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-blue-600 dark:text-blue-400'
                 }`}
               />
               {stopping
                 ? 'Đang dừng sau mục hiện tại...'
                 : isGrantMode
                   ? `Đang cấp quyền Organization (${batchProgress.completed}/${batchProgress.total})...`
-                  : `Đang kiểm tra ${
-                      batchProgress.mode === 'organizations' ? 'Organization' : 'Repository'
-                    } (${batchProgress.completed}/${batchProgress.total})...`}
+                  : isLeaveMode
+                    ? `Đang rời Organization (${batchProgress.completed}/${batchProgress.total})...`
+                    : `Đang kiểm tra ${
+                        batchProgress.mode === 'organizations' ? 'Organization' : 'Repository'
+                      } (${batchProgress.completed}/${batchProgress.total})...`}
             </span>
             <span className="font-mono text-[11px] tabular-nums text-slate-600 dark:text-slate-400">
-              {isGrantMode ? 'Thành công: ' : 'Đạt: '}
+              {isMutationMode ? 'Thành công: ' : 'Đạt: '}
               <strong className="text-emerald-700 dark:text-emerald-400">
                 {batchProgress.ok}
               </strong>{' '}
-              · {isGrantMode ? 'Thất bại: ' : 'Thiếu quyền: '}
+              · {isMutationMode ? 'Thất bại: ' : 'Thiếu quyền: '}
               <strong className="text-red-700 dark:text-red-400">
                 {batchProgress.issues}
               </strong>
@@ -77,14 +85,18 @@ export function GrantSummaryBanner({
             className={`h-1.5 w-full overflow-hidden rounded-full ${
               isGrantMode
                 ? 'bg-emerald-200/70 dark:bg-slate-800'
-                : 'bg-blue-200/70 dark:bg-slate-800'
+                : isLeaveMode
+                  ? 'bg-rose-200/70 dark:bg-slate-800'
+                  : 'bg-blue-200/70 dark:bg-slate-800'
             }`}
           >
             <div
               className={`h-full transition-all duration-150 ${
                 isGrantMode
                   ? 'bg-emerald-600 dark:bg-emerald-500'
-                  : 'bg-blue-600 dark:bg-blue-500'
+                  : isLeaveMode
+                    ? 'bg-rose-600 dark:bg-rose-500'
+                    : 'bg-blue-600 dark:bg-blue-500'
               }`}
               style={{ width: `${progressPercent}%` }}
             />
