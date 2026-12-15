@@ -72,6 +72,7 @@ export function useGitHubWorkspaceRoute() {
           moduleId: 'github-upload',
           githubTab: 'repositories',
           githubOrg: org,
+          githubDomainFilter: 'all',
         })
       );
     },

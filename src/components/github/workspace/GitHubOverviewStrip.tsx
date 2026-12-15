@@ -1,9 +1,8 @@
 import { Building2, GitFork, Globe, KeyRound } from 'lucide-react';
-import type { GitHubDomainFilter, GitHubSubTab } from '../../../utils/router';
+import type { GitHubSubTab } from '../../../utils/router';
 
 interface GitHubOverviewStripProps {
   activeTab: GitHubSubTab;
-  domainFilter: GitHubDomainFilter;
   reposCount: number;
   noDomainCount: number;
   organizationsCount: number;
@@ -23,7 +22,6 @@ const IDLE_CARD_CLASS =
 
 export function GitHubOverviewStrip({
   activeTab,
-  domainFilter,
   reposCount,
   noDomainCount,
   organizationsCount,
@@ -41,9 +39,7 @@ export function GitHubOverviewStrip({
         type="button"
         onClick={onSelectRepositories}
         className={`cursor-pointer text-left rounded-xl border p-3.5 transition-all duration-150 ${
-          activeTab === 'repositories' && domainFilter !== 'no_domain'
-            ? ACTIVE_CARD_CLASS
-            : IDLE_CARD_CLASS
+          activeTab === 'repositories' ? ACTIVE_CARD_CLASS : IDLE_CARD_CLASS
         }`}
       >
         <div className="flex items-center justify-between gap-2">

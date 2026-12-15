@@ -24,6 +24,7 @@ export type VideosSubTab =
   | 'settings';
 
 export const DEFAULT_GITHUB_TAB: GitHubSubTab = 'repositories';
+export const DEFAULT_GITHUB_DOMAIN_FILTER: GitHubDomainFilter = 'no_domain';
 export const DEFAULT_VIDEOS_TAB: VideosSubTab = 'catalog';
 
 const VALID_MODULE_IDS = new Set<string>(ADMIN_MODULES.map((mod) => mod.id));
@@ -118,7 +119,10 @@ export function buildAppUrl(input: BuildAppUrlInput): string {
     if (tab === 'repositories') {
       const org = input.githubOrg?.trim();
       if (org) params.set('org', org);
-      if (input.githubDomainFilter && input.githubDomainFilter !== 'all') {
+      if (
+        input.githubDomainFilter &&
+        input.githubDomainFilter !== DEFAULT_GITHUB_DOMAIN_FILTER
+      ) {
         params.set('domain', input.githubDomainFilter);
       }
     } else if (tab === 'tokens') {
@@ -167,7 +171,7 @@ export function parseAppRoute(locationStr: string): AppRoute {
   let serviceFilter = 'all';
   let githubTab: GitHubSubTab = DEFAULT_GITHUB_TAB;
   let githubOrg = '';
-  let githubDomainFilter: GitHubDomainFilter = 'all';
+  let githubDomainFilter: GitHubDomainFilter = DEFAULT_GITHUB_DOMAIN_FILTER;
   let githubSuperTokenOnly = false;
   let videosTab: VideosSubTab = DEFAULT_VIDEOS_TAB;
   let videosCategory = '';
@@ -184,7 +188,11 @@ export function parseAppRoute(locationStr: string): AppRoute {
     if (githubTab === 'repositories') {
       githubOrg = params.get('org')?.trim() || '';
       const rawDomain = params.get('domain');
-      if (rawDomain === 'with_domain' || rawDomain === 'no_domain') {
+      if (
+        rawDomain === 'all' ||
+        rawDomain === 'with_domain' ||
+        rawDomain === 'no_domain'
+      ) {
         githubDomainFilter = rawDomain;
       }
     } else if (githubTab === 'tokens') {

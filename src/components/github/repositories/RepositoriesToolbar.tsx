@@ -41,9 +41,9 @@ export function RepositoriesToolbar({
   onOpenForkModal,
 }: RepositoriesToolbarProps) {
   const domainTabs = [
+    { id: 'no_domain', label: `Chưa cấu hình domain CDN (${noDomainCount})` },
     { id: 'all', label: `Tất cả (${totalCount})` },
-    { id: 'with_domain', label: `Đã có domain (${withDomainCount})` },
-    { id: 'no_domain', label: `Chưa có domain (${noDomainCount})` },
+    { id: 'with_domain', label: `Đã có domain CDN (${withDomainCount})` },
   ] as const;
 
   return (

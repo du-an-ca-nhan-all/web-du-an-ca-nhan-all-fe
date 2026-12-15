@@ -89,7 +89,6 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
     <div className="space-y-5">
       <GitHubOverviewStrip
         activeTab={activeTab}
-        domainFilter={domainFilter}
         reposCount={repos.length}
         noDomainCount={noDomainCount}
         organizationsCount={organizations.length}

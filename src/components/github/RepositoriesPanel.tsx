@@ -140,11 +140,14 @@ export function RepositoriesPanel({
           visibleRepos={visibleRepos}
           loading={loading}
           selectedOrgFilter={selectedOrgFilter}
+          domainFilter={domainFilter}
+          hasSearch={Boolean(normalizedSearch)}
           pullingRepoKey={pullingRepoKey}
           copiedKey={copiedKey}
           onCopyText={(value) => {
             void copyText(value);
           }}
+          onShowAllDomains={() => onDomainFilterChange('all')}
           onOpenForkModal={onOpenForkModal}
           onOpenDefaultConfig={onOpenDefaultConfig}
           onPullSingleRepoDomain={onPullSingleRepoDomain}
