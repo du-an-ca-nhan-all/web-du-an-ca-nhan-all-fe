@@ -2,203 +2,199 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ApiClientError,
   executeApi,
+  fetchGitHubRepositoriesWithoutDomain,
+  fetchGitHubRepositoryDomainStats,
   useBackendClient,
+  type GitHubRepoDomainStatsResponse,
   type RepositoryEntity,
 } from '../../../api';
 import { useAuth } from '../../../context/AuthContext';
 import { isAuthApiError } from '../../../utils/github';
+import type { GitHubDomainFilter, GitHubSubTab } from '../../../utils/router';
+import {
+  mergeNormalizedRepos,
+  sortRepositories,
+  upsertRepositoryEntry,
+} from './repoListMerge';
 
 interface UseGitHubReposLoaderOptions {
+  activeTab: GitHubSubTab;
   selectedOrgFilter: string;
+  domainFilter: GitHubDomainFilter;
   onAuthFailure: (message: string) => void;
 }
 
-function upsertRepositoryEntry(
-  byKey: Map<string, RepositoryEntity>,
-  item: RepositoryEntity,
-  fallbackOrg: string
-) {
-  const org = (item.org || fallbackOrg).trim();
-  const rName = (
-    item.repoName ||
-    (item.fullRepository?.includes('/')
-      ? item.fullRepository.split('/')[1]
-      : item.fullRepository) ||
-    ''
-  ).trim();
-  const fullRepository = (
-    item.fullRepository || (org && rName ? `${org}/${rName}` : '')
-  ).trim();
-  if (!fullRepository) return;
-
-  const key = fullRepository.toLowerCase();
-  const existing = byKey.get(key);
-  if (!existing) {
-    byKey.set(key, {
-      id: item.id,
-      org: org || fullRepository.split('/')[0] || '',
-      repoName: rName || fullRepository,
-      fullRepository,
-      domain: item.domain ?? undefined,
-      createdAt: item.createdAt,
-    });
-    return;
-  }
-
-  byKey.set(key, {
-    id: existing.id ?? item.id,
-    org: existing.org || org,
-    repoName: existing.repoName || rName,
-    fullRepository: existing.fullRepository || fullRepository,
-    domain: existing.domain || item.domain || undefined,
-    createdAt: existing.createdAt || item.createdAt,
-  });
-}
-
-function sortRepositories(entries: RepositoryEntity[]): RepositoryEntity[] {
-  return entries.sort((a, b) => {
-    const idDiff = (b.id ?? -1) - (a.id ?? -1);
-    if (idDiff !== 0) return idDiff;
-    const timeA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
-    const timeB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
-    return timeB - timeA;
-  });
-}
-
 export function useGitHubReposLoader({
+  activeTab,
   selectedOrgFilter,
+  domainFilter,
   onAuthFailure,
 }: UseGitHubReposLoaderOptions) {
   const { serverConfig } = useAuth();
-  const { v1, test } = useBackendClient();
+  const { http, v1, test } = useBackendClient();
 
   const [repos, setRepos] = useState<RepositoryEntity[]>([]);
+  const [repoStats, setRepoStats] = useState<GitHubRepoDomainStatsResponse | null>(null);
   const [reposLoading, setReposLoading] = useState(false);
   const [reposError, setReposError] = useState<string | null>(null);
   const repoLoadSeqRef = useRef(0);
 
   const loadRepos = useCallback(
-    async (orgName: string) => {
+    async (
+      orgName = selectedOrgFilter,
+      nextDomainFilter: GitHubDomainFilter = domainFilter,
+      nextActiveTab: GitHubSubTab = activeTab
+    ) => {
       const cleanOrg = orgName.trim();
-      const scope: 'org' | 'all' = cleanOrg ? 'org' : 'all';
-
       const seq = ++repoLoadSeqRef.current;
-      setReposLoading(true);
+      const statsOnly =
+        nextActiveTab === 'organizations' || nextActiveTab === 'root-domains';
+      const loadOnlyWithoutDomain =
+        nextActiveTab === 'repositories' && nextDomainFilter === 'no_domain';
+      const loadSingleOrgOnly =
+        nextActiveTab === 'repositories' &&
+        nextDomainFilter !== 'no_domain' &&
+        Boolean(cleanOrg);
+
+      setReposLoading(!statsOnly);
       setReposError(null);
 
-      const orgReposPromise: Promise<RepositoryEntity[]> =
-        scope === 'org'
-          ? executeApi(
-              v1.getRepositoriesByOrg({ org: encodeURIComponent(cleanOrg) }),
-              serverConfig.useProxy
-            )
-          : Promise.resolve([]);
+      const statsPromise = executeApi(
+        fetchGitHubRepositoryDomainStats(http, statsOnly ? '' : cleanOrg),
+        serverConfig.useProxy
+      );
 
-      const [orgReposRes, allDbReposRes, configuredSlugsRes] = await Promise.allSettled([
-        orgReposPromise,
+      if (statsOnly) {
+        try {
+          const stats = await statsPromise;
+          if (seq === repoLoadSeqRef.current) setRepoStats(stats);
+        } catch (err) {
+          if (isAuthApiError(err)) onAuthFailure(err.message);
+        }
+        return;
+      }
+
+      if (loadOnlyWithoutDomain) {
+        const [withoutDomainRes, statsRes] = await Promise.allSettled([
+          executeApi(
+            fetchGitHubRepositoriesWithoutDomain(http, cleanOrg),
+            serverConfig.useProxy
+          ),
+          statsPromise,
+        ]);
+        if (seq !== repoLoadSeqRef.current) return;
+
+        for (const res of [withoutDomainRes, statsRes]) {
+          if (res.status === 'rejected' && isAuthApiError(res.reason)) {
+            onAuthFailure(res.reason.message);
+            setReposLoading(false);
+            return;
+          }
+        }
+        if (statsRes.status === 'fulfilled') setRepoStats(statsRes.value);
+        if (withoutDomainRes.status === 'fulfilled') {
+          const list = Array.isArray(withoutDomainRes.value) ? withoutDomainRes.value : [];
+          setRepos(mergeNormalizedRepos(list, cleanOrg));
+        } else {
+          setReposError(
+            withoutDomainRes.reason instanceof ApiClientError
+              ? withoutDomainRes.reason.message
+              : 'Không thể tải danh sách repository chưa cấu hình domain CDN.'
+          );
+          setRepos([]);
+        }
+        setReposLoading(false);
+        return;
+      }
+
+      if (loadSingleOrgOnly) {
+        const [orgReposRes, statsRes] = await Promise.allSettled([
+          executeApi(
+            v1.getRepositoriesByOrg({ org: encodeURIComponent(cleanOrg) }),
+            serverConfig.useProxy
+          ),
+          statsPromise,
+        ]);
+        if (seq !== repoLoadSeqRef.current) return;
+
+        for (const res of [orgReposRes, statsRes]) {
+          if (res.status === 'rejected' && isAuthApiError(res.reason)) {
+            onAuthFailure(res.reason.message);
+            setReposLoading(false);
+            return;
+          }
+        }
+        if (statsRes.status === 'fulfilled') setRepoStats(statsRes.value);
+        if (orgReposRes.status === 'fulfilled') {
+          const list = Array.isArray(orgReposRes.value) ? orgReposRes.value : [];
+          setRepos(mergeNormalizedRepos(list, cleanOrg));
+        } else {
+          setReposError(
+            orgReposRes.reason instanceof ApiClientError
+              ? orgReposRes.reason.message
+              : `Không thể tải danh sách repository của organization "${cleanOrg}".`
+          );
+          setRepos([]);
+        }
+        setReposLoading(false);
+        return;
+      }
+
+      const [allDbReposRes, configuredSlugsRes, statsRes] = await Promise.allSettled([
         executeApi(test.getRepositories1(), serverConfig.useProxy),
         executeApi(v1.getRepositories(), serverConfig.useProxy),
+        statsPromise,
       ]);
-
       if (seq !== repoLoadSeqRef.current) return;
 
-      for (const res of [orgReposRes, allDbReposRes, configuredSlugsRes]) {
+      for (const res of [allDbReposRes, configuredSlugsRes, statsRes]) {
         if (res.status === 'rejected' && isAuthApiError(res.reason)) {
           onAuthFailure(res.reason.message);
           setReposLoading(false);
           return;
         }
       }
+      if (statsRes.status === 'fulfilled') setRepoStats(statsRes.value);
 
       const byKey = new Map<string, RepositoryEntity>();
-      const fallbackOrg = scope === 'org' ? cleanOrg : '';
-      const upsert = (item: RepositoryEntity) => upsertRepositoryEntry(byKey, item, fallbackOrg);
-
-      if (
-        scope === 'org' &&
-        orgReposRes.status === 'fulfilled' &&
-        Array.isArray(orgReposRes.value)
-      ) {
-        orgReposRes.value.forEach(upsert);
-      }
-
+      const upsert = (item: RepositoryEntity) => upsertRepositoryEntry(byKey, item, '');
       if (allDbReposRes.status === 'fulfilled' && Array.isArray(allDbReposRes.value)) {
-        const filtered =
-          scope === 'org'
-            ? allDbReposRes.value.filter(
-                (item) => (item.org || '').trim().toLowerCase() === cleanOrg.toLowerCase()
-              )
-            : allDbReposRes.value;
-        filtered.forEach(upsert);
+        allDbReposRes.value.forEach(upsert);
       }
-
       if (configuredSlugsRes.status === 'fulfilled' && Array.isArray(configuredSlugsRes.value)) {
-        const prefix = `${cleanOrg.toLowerCase()}/`;
-        const slugs =
-          scope === 'org'
-            ? configuredSlugsRes.value.filter(
-                (slug) => typeof slug === 'string' && slug.trim().toLowerCase().startsWith(prefix)
-              )
-            : configuredSlugsRes.value.filter(
-                (slug) => typeof slug === 'string' && slug.includes('/')
-              );
-        slugs.forEach((slug) => {
-          const cleanSlug = slug.trim();
-          const [orgPart, ...rest] = cleanSlug.split('/');
-          upsert({
-            org: orgPart.trim(),
-            repoName: rest.join('/').trim(),
-            fullRepository: `${orgPart.trim()}/${rest.join('/').trim()}`,
+        configuredSlugsRes.value
+          .filter((slug) => typeof slug === 'string' && slug.includes('/'))
+          .forEach((slug) => {
+            const [orgPart, ...rest] = slug.trim().split('/');
+            upsert({
+              org: orgPart.trim(),
+              repoName: rest.join('/').trim(),
+              fullRepository: `${orgPart.trim()}/${rest.join('/').trim()}`,
+            });
           });
-        });
       }
 
-      const allFailed =
-        (scope === 'org' ? orgReposRes.status === 'rejected' : true) &&
-        allDbReposRes.status === 'rejected' &&
-        configuredSlugsRes.status === 'rejected';
-
-      if (allFailed) {
-        const reason =
-          scope === 'org' && orgReposRes.status === 'rejected'
-            ? orgReposRes.reason
-            : allDbReposRes.status === 'rejected'
-              ? allDbReposRes.reason
-              : configuredSlugsRes.status === 'rejected'
-                ? configuredSlugsRes.reason
-                : null;
+      if (allDbReposRes.status === 'rejected' && configuredSlugsRes.status === 'rejected') {
+        const reason = allDbReposRes.reason ?? configuredSlugsRes.reason;
         setReposError(
           reason instanceof ApiClientError
             ? reason.message
-            : scope === 'org'
-              ? `Không thể tải danh sách repository của organization "${cleanOrg}".`
-              : 'Không thể tải danh sách toàn bộ repository.'
+            : 'Không thể tải danh sách toàn bộ repository.'
         );
         setRepos([]);
       } else {
         setRepos(sortRepositories(Array.from(byKey.values())));
       }
-
       setReposLoading(false);
     },
-    [v1, test, serverConfig.useProxy, onAuthFailure]
+    [http, v1, test, serverConfig.useProxy, onAuthFailure, selectedOrgFilter, domainFilter, activeTab]
   );
 
   useEffect(() => {
-    void loadRepos(selectedOrgFilter);
-  }, [selectedOrgFilter, loadRepos]);
+    void loadRepos(selectedOrgFilter, domainFilter, activeTab);
+  }, [selectedOrgFilter, domainFilter, activeTab, loadRepos]);
 
-  useEffect(
-    () => () => {
-      repoLoadSeqRef.current += 1;
-    },
-    []
-  );
+  useEffect(() => () => { repoLoadSeqRef.current += 1; }, []);
 
-  return {
-    repos,
-    reposLoading,
-    reposError,
-    loadRepos,
-  };
+  return { repos, repoStats, reposLoading, reposError, loadRepos };
 }

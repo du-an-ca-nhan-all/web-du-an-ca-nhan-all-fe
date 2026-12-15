@@ -6,6 +6,7 @@ import { RepositoryRow, resolveRepositoryIdentity } from './RepositoryRow';
 
 interface RepositoriesTableProps {
   repos: RepositoryEntity[];
+  totalCount: number;
   visibleRepos: RepositoryEntity[];
   loading: boolean;
   selectedOrgFilter: string;
@@ -22,6 +23,7 @@ interface RepositoriesTableProps {
 
 export function RepositoriesTable({
   repos,
+  totalCount,
   visibleRepos,
   loading,
   selectedOrgFilter,
@@ -35,8 +37,9 @@ export function RepositoriesTable({
   onOpenDefaultConfig,
   onPullSingleRepoDomain,
 }: RepositoriesTableProps) {
+  const hasAnyRepoInScope = totalCount > 0 || repos.length > 0;
   const isAllConfiguredEmpty =
-    repos.length > 0 && domainFilter === 'no_domain' && !hasSearch;
+    hasAnyRepoInScope && domainFilter === 'no_domain' && !hasSearch;
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse">
@@ -74,20 +77,20 @@ export function RepositoriesTable({
                   <GitFork className="h-5 w-5" />
                 </div>
                 <p className="mt-3 font-display text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  {repos.length === 0
+                  {!hasAnyRepoInScope
                     ? 'Chưa có repository nào'
                     : isAllConfiguredEmpty
                       ? 'Tất cả repository đã được cấu hình domain CDN'
                       : 'Không tìm thấy repository phù hợp'}
                 </p>
                 <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                  {repos.length === 0
+                  {!hasAnyRepoInScope
                     ? 'Nhấn "Tạo Repo (Fork)" để khởi tạo repository đầu tiên.'
                     : isAllConfiguredEmpty
                       ? 'Không còn repository nào thiếu domain CDN trong phạm vi đang chọn.'
                       : 'Thử xóa từ khóa tìm kiếm hoặc chuyển bộ lọc trạng thái.'}
                 </p>
-                {repos.length === 0 ? (
+                {!hasAnyRepoInScope ? (
                   <button
                     type="button"
                     onClick={onOpenForkModal}
@@ -102,7 +105,7 @@ export function RepositoriesTable({
                     onClick={onShowAllDomains}
                     className="cursor-pointer mt-4 inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] hover:bg-slate-50 dark:hover:bg-slate-800 px-3.5 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 transition-colors"
                   >
-                    Xem tất cả repository ({repos.length})
+                    Xem tất cả repository ({totalCount})
                   </button>
                 ) : null}
               </td>

@@ -3,6 +3,7 @@ import { AlertCircle, Sparkles, Zap } from 'lucide-react';
 import type {
   GitHubOrganizationResponse,
   GitHubPullRepoDomainResponse,
+  GitHubRepoDomainStatsResponse,
   RepositoryEntity,
 } from '../../api';
 import { useCopyFeedback } from '../../hooks/useCopyFeedback';
@@ -14,6 +15,7 @@ import { RepositoriesToolbar, type DomainFilter } from './repositories/Repositor
 interface RepositoriesPanelProps {
   organizations: GitHubOrganizationResponse[];
   repos: RepositoryEntity[];
+  repoStats: GitHubRepoDomainStatsResponse | null;
   loading: boolean;
   error: string | null;
   selectedOrgFilter: string; // '' = all orgs
@@ -38,6 +40,7 @@ interface RepositoriesPanelProps {
 export function RepositoriesPanel({
   organizations,
   repos,
+  repoStats,
   loading,
   error,
   selectedOrgFilter,
@@ -58,8 +61,11 @@ export function RepositoriesPanel({
   const [search, setSearch] = useState('');
   const { copiedKey, copyText } = useCopyFeedback();
 
-  const noDomainCount = repos.filter((r) => !r.domain?.trim()).length;
-  const withDomainCount = repos.length - noDomainCount;
+  const noDomainCount =
+    repoStats?.withoutDomainCount ?? repos.filter((r) => !r.domain?.trim()).length;
+  const totalCount = repoStats?.totalCount ?? repos.length;
+  const withDomainCount =
+    repoStats?.withDomainCount ?? Math.max(0, totalCount - noDomainCount);
   const normalizedSearch = search.trim().toLowerCase();
 
   const visibleRepos = repos.filter((r) => {
@@ -114,7 +120,7 @@ export function RepositoriesPanel({
           onSelectedOrgFilterChange={onSelectedOrgFilterChange}
           domainFilter={domainFilter}
           onDomainFilterChange={onDomainFilterChange}
-          totalCount={repos.length}
+          totalCount={totalCount}
           withDomainCount={withDomainCount}
           noDomainCount={noDomainCount}
           visibleCount={visibleRepos.length}
@@ -137,6 +143,7 @@ export function RepositoriesPanel({
 
         <RepositoriesTable
           repos={repos}
+          totalCount={totalCount}
           visibleRepos={visibleRepos}
           loading={loading}
           selectedOrgFilter={selectedOrgFilter}

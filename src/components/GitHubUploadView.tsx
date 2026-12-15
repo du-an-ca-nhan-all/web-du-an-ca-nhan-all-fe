@@ -52,8 +52,10 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
     loadTokens,
   } = useGitHubWorkspaceData({ superTokenOnly, onAuthFailure });
 
-  const { repos, reposLoading, reposError, loadRepos } = useGitHubReposLoader({
+  const { repos, repoStats, reposLoading, reposError, loadRepos } = useGitHubReposLoader({
+    activeTab,
     selectedOrgFilter,
+    domainFilter,
     onAuthFailure,
   });
 
@@ -73,7 +75,9 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
     onAfterPull: handleAfterPull,
   });
 
-  const noDomainCount = repos.filter((r) => !r.domain?.trim()).length;
+  const totalReposCount = repoStats?.totalCount ?? repos.length;
+  const noDomainCount =
+    repoStats?.withoutDomainCount ?? repos.filter((r) => !r.domain?.trim()).length;
   const activeTokenCount = tokens.filter((t) => t.isActive).length;
   const problemTokenCount = tokens.filter((t) =>
     isProblemAccountStatus(t.accountStatus)
@@ -89,7 +93,7 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
     <div className="space-y-5">
       <GitHubOverviewStrip
         activeTab={activeTab}
-        reposCount={repos.length}
+        reposCount={totalReposCount}
         noDomainCount={noDomainCount}
         organizationsCount={organizations.length}
         orgsWithAdminCount={orgsWithAdminCount}
@@ -103,7 +107,7 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
 
       <GitHubSubNav
         activeTab={activeTab}
-        reposCount={repos.length}
+        reposCount={totalReposCount}
         organizationsCount={organizations.length}
         rootDomainsCount={rootDomains.length}
         tokensCount={tokens.length}
@@ -114,6 +118,7 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
         <RepositoriesPanel
           organizations={organizations}
           repos={repos}
+          repoStats={repoStats}
           loading={reposLoading}
           error={reposError}
           selectedOrgFilter={selectedOrgFilter}
