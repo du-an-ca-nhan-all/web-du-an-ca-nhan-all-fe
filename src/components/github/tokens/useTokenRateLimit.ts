@@ -7,7 +7,6 @@ import {
   type GitHubTokenRateLimitResponse,
   type GitHubTokenResponse,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { formatDurationSeconds } from '../../../utils/format';
 import { isAuthApiError } from '../../../utils/github';
@@ -28,7 +27,6 @@ export function getRemainingSeconds(
 }
 
 export function useTokenRateLimit({ onAuthFailure }: UseTokenRateLimitOptions) {
-  const { serverConfig } = useAuth();
   const { http } = useBackendClient();
   const { notify } = useToast();
 
@@ -64,10 +62,7 @@ export function useTokenRateLimit({ onAuthFailure }: UseTokenRateLimitOptions) {
       setRateLimitError(null);
 
       try {
-        const res = await executeApi(
-          fetchGitHubTokenRateLimit(http, item.id),
-          serverConfig.useProxy
-        );
+        const res = await executeApi(fetchGitHubTokenRateLimit(http, item.id));
         if (!mountedRef.current) return;
 
         setRateLimitResults((prev) => ({ ...prev, [item.id!]: res }));
@@ -114,7 +109,7 @@ export function useTokenRateLimit({ onAuthFailure }: UseTokenRateLimitOptions) {
         if (mountedRef.current) setCheckingRateLimitId(null);
       }
     },
-    [http, serverConfig.useProxy, notify, onAuthFailure]
+    [http, notify, onAuthFailure]
   );
 
   const handleCheckAllRateLimits = useCallback(
@@ -138,10 +133,7 @@ export function useTokenRateLimit({ onAuthFailure }: UseTokenRateLimitOptions) {
         setBatchRateLimitProgress({ current: idx + 1, total: validTargets.length });
 
         try {
-          const res = await executeApi(
-            fetchGitHubTokenRateLimit(http, tokenId),
-            serverConfig.useProxy
-          );
+          const res = await executeApi(fetchGitHubTokenRateLimit(http, tokenId));
           if (!mountedRef.current) return;
 
           setRateLimitResults((prev) => ({ ...prev, [tokenId]: res }));
@@ -196,7 +188,7 @@ export function useTokenRateLimit({ onAuthFailure }: UseTokenRateLimitOptions) {
         description: summaryParts.join(' · ') || undefined,
       });
     },
-    [http, serverConfig.useProxy, notify, onAuthFailure]
+    [http, notify, onAuthFailure]
   );
 
   return {

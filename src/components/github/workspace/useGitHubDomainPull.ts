@@ -5,7 +5,6 @@ import {
   useBackendClient,
   type GitHubPullRepoDomainResponse,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { isAuthApiError } from '../../../utils/github';
 
@@ -23,7 +22,6 @@ export function useGitHubDomainPull({
   onAuthFailure,
   onAfterPull,
 }: UseGitHubDomainPullOptions) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -41,8 +39,7 @@ export function useGitHubDomainPull({
       setPullingOrg(true);
       try {
         const results = await executeApi(
-          v1.pullOrgRepoDomains({ org: encodeURIComponent(org) }),
-          serverConfig.useProxy
+          v1.pullOrgRepoDomains({ org: encodeURIComponent(org) })
         );
         const items = Array.isArray(results) ? results : [];
         const updatedCount = items.filter((i) => i.updated).length;
@@ -73,7 +70,7 @@ export function useGitHubDomainPull({
         setPullingOrg(false);
       }
     },
-    [v1, serverConfig.useProxy, notify, onAfterPull, onAuthFailure]
+    [v1, notify, onAfterPull, onAuthFailure]
   );
 
   const handlePullSingleRepoDomain = useCallback(
@@ -85,8 +82,7 @@ export function useGitHubDomainPull({
           v1.pullRepoDomain({
             org: encodeURIComponent(org),
             repo: encodeURIComponent(targetRepoName),
-          }),
-          serverConfig.useProxy
+          })
         );
         setPullSummary({
           scopeLabel: key,
@@ -118,7 +114,7 @@ export function useGitHubDomainPull({
         setPullingRepoKey(null);
       }
     },
-    [v1, serverConfig.useProxy, notify, onAfterPull, onAuthFailure]
+    [v1, notify, onAfterPull, onAuthFailure]
   );
 
   return {

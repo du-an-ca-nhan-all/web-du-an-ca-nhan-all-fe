@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { ApiClientError, executeApi, useBackendClient } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { buildMemberKey, isAuthApiError, normalizeGitHubUsername } from './utils';
 
@@ -16,7 +15,6 @@ export function useOrgMemberRemove({
   onAuthFailure,
   setActionError,
 }: UseOrgMemberRemoveParams) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -60,8 +58,7 @@ export function useOrgMemberRemove({
         v1.removeMember({
           org: encodeURIComponent(orgSlug),
           username: encodeURIComponent(username),
-        }),
-        serverConfig.useProxy
+        })
       );
       if (!mountedRef.current) return;
       setConfirmRemoveKey(null);

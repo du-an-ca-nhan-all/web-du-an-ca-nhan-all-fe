@@ -6,7 +6,6 @@ import type {
   Viet69ImportQueueResponse,
   Viet69PageCrawlStatusResponse,
 } from '../../../api/generated/data-contracts';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { Viet69VideoDrawer } from '../viet69/Viet69VideoDrawer';
 import { Viet69BackfillStatusCard } from './Viet69BackfillStatusCard';
@@ -33,7 +32,6 @@ export function Viet69PipelinePanel({
   onOpenDbInspector,
   onAuthFailure,
 }: Viet69PipelinePanelProps) {
-  const { serverConfig } = useAuth();
   const client = useBackendClient();
   const { notify } = useToast();
 
@@ -54,8 +52,7 @@ export function Viet69PipelinePanel({
     setQueueLoading(true);
     try {
       const res = await executeApi(
-        client.v1.getQueue({ offset: queueOffset, limit: queueLimit }),
-        serverConfig.useProxy
+        client.v1.getQueue({ offset: queueOffset, limit: queueLimit })
       );
       setQueueData(res ?? null);
     } catch (err) {
@@ -65,12 +62,12 @@ export function Viet69PipelinePanel({
     } finally {
       setQueueLoading(false);
     }
-  }, [client, serverConfig.useProxy, queueOffset, queueLimit, onAuthFailure]);
+  }, [client, queueOffset, queueLimit, onAuthFailure]);
 
   const loadCooldowns = useCallback(async () => {
     setCooldownsLoading(true);
     try {
-      const res = await executeApi(client.v1.getCooldowns(), serverConfig.useProxy);
+      const res = await executeApi(client.v1.getCooldowns());
       setCooldownsData(res ?? null);
     } catch (err) {
       if (err instanceof ApiClientError && err.isAuthFailure) {
@@ -79,7 +76,7 @@ export function Viet69PipelinePanel({
     } finally {
       setCooldownsLoading(false);
     }
-  }, [client, serverConfig.useProxy, onAuthFailure]);
+  }, [client, onAuthFailure]);
 
   const refreshAll = useCallback(async () => {
     setBackfillRefreshTick((tick) => tick + 1);
@@ -105,10 +102,7 @@ export function Viet69PipelinePanel({
   const handleQuickImport = async (slug: string) => {
     setImportingSlug(slug);
     try {
-      const res = await executeApi(
-        client.v1.importFromViet69({ slug, threads: 3 }),
-        serverConfig.useProxy
-      );
+      const res = await executeApi(client.v1.importFromViet69({ slug, threads: 3 }));
       notify({
         tone: 'success',
         title: `Import ${res?.status || 'Hoàn tất'}`,

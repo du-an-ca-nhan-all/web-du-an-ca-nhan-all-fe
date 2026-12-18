@@ -43,22 +43,8 @@ export function Viet69DownloadCard({
       })
     : '';
 
-  const directBackendUrl = hasSource
-    ? buildViet69DownloadUrl(
-        serverConfig,
-        {
-          video: sourceMode === 'video' ? video : undefined,
-          googleVideoUrl: sourceMode === 'google' ? googleVideoUrl : undefined,
-          itag: Number.isFinite(parsedItag) ? parsedItag : undefined,
-          threads: parsedThreads,
-          filename: filename.trim() || undefined,
-        },
-        true
-      )
-    : '';
-
-  const curlCommand = directBackendUrl
-    ? `curl -L -J -O "${directBackendUrl}"`
+  const curlCommand = downloadUrl
+    ? `curl -L -J -O "${downloadUrl}"`
     : '';
 
   return (
@@ -160,7 +146,7 @@ export function Viet69DownloadCard({
         <button
           type="button"
           disabled={!hasSource}
-          onClick={() => void copyText(directBackendUrl)}
+          onClick={() => void copyText(downloadUrl)}
           className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-40"
         >
           <Copy className="h-3.5 w-3.5" />

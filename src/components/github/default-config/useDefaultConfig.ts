@@ -8,7 +8,6 @@ import {
   type GitHubRepoDefaultConfigResponse,
   type RootDomainEntity,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import { isAuthApiError } from '../../../utils/github';
@@ -33,7 +32,6 @@ export function useDefaultConfig({
   onConfigured,
   onAuthFailure,
 }: UseDefaultConfigParams) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -109,8 +107,7 @@ export function useDefaultConfig({
             repo: encodeURIComponent(target.repoName),
           },
           payload
-        ),
-        serverConfig.useProxy
+        )
       );
       if (!mountedRef.current) return;
       setResult(response);

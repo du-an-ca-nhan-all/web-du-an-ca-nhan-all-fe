@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { ApiClientError, executeApi, useBackendClient } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import type { SyncSummaryState } from './types';
 import {
@@ -24,7 +23,6 @@ export function useOrgPullSync({
   onAuthFailure,
   setActionError,
 }: UseOrgPullSyncParams) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -82,8 +80,7 @@ export function useOrgPullSync({
             v1.pullOrgAccounts({
               org: encodeURIComponent(orgSlug),
               tokenId: pullTokenId || undefined,
-            }),
-            serverConfig.useProxy
+            })
           );
           if (!mountedRef.current) return;
           okCount += 1;
@@ -152,8 +149,7 @@ export function useOrgPullSync({
         v1.pullOrgAccounts({
           org: encodeURIComponent(orgSlug),
           tokenId: pullTokenId || undefined,
-        }),
-        serverConfig.useProxy
+        })
       );
       if (!mountedRef.current) return;
       setSyncSummary({

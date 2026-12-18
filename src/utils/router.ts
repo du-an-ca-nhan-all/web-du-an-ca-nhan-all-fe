@@ -1,5 +1,5 @@
-import { createContext, createElement, useContext, useMemo, useSyncExternalStore } from 'react';
-import type { MouseEvent, ReactNode } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
+import type { MouseEvent } from 'react';
 import {
   ADMIN_MODULES,
   DEFAULT_MODULE_ID,
@@ -71,29 +71,11 @@ export interface BuildAppUrlInput {
   videosType?: string;
 }
 
-const ServerUrlContext = createContext<string>(`/${DEFAULT_MODULE_ID}`);
-
-export function RouterProvider({
-  initialUrl,
-  children,
-}: {
-  initialUrl?: string;
-  children: ReactNode;
-}) {
-  return createElement(
-    ServerUrlContext.Provider,
-    { value: initialUrl || `/${DEFAULT_MODULE_ID}` },
-    children
-  );
-}
-
 function getLocationSnapshot(): string {
-  if (typeof window === 'undefined') return `/${DEFAULT_MODULE_ID}`;
   return `${window.location.pathname}${window.location.search}`;
 }
 
 function subscribeToLocation(callback: () => void): () => void {
-  if (typeof window === 'undefined') return () => {};
   window.addEventListener('popstate', callback);
   window.addEventListener(NAVIGATE_EVENT, callback);
   return () => {
@@ -242,7 +224,6 @@ export function parseAppRoute(locationStr: string): AppRoute {
 }
 
 export function navigateTo(url: string, options?: { replace?: boolean }): void {
-  if (typeof window === 'undefined') return;
   const current = `${window.location.pathname}${window.location.search}`;
   if (current === url) return;
 
@@ -268,12 +249,7 @@ export function useAppRoute(): {
   route: AppRoute;
   navigate: typeof navigateTo;
 } {
-  const serverUrl = useContext(ServerUrlContext);
-  const locationStr = useSyncExternalStore(
-    subscribeToLocation,
-    getLocationSnapshot,
-    () => serverUrl
-  );
+  const locationStr = useSyncExternalStore(subscribeToLocation, getLocationSnapshot);
   const route = useMemo(() => parseAppRoute(locationStr), [locationStr]);
 
   return { route, navigate: navigateTo };

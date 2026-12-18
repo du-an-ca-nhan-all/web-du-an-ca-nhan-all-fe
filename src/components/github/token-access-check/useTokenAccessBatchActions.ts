@@ -5,7 +5,6 @@ import {
   useBackendClient,
   type GitHubTokenResponse,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { runSequentialBatch } from './batchRunner';
 import type {
@@ -69,7 +68,6 @@ export function useTokenAccessBatchActions({
   onOrganizationsUpdated,
   onAuthFailure,
 }: UseTokenAccessBatchActionsParams) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -99,8 +97,7 @@ export function useTokenAccessBatchActions({
           v1.autoJoinOrganization({
             id: encodeURIComponent(runTokenId),
             org: encodeURIComponent(item.org),
-          }),
-          serverConfig.useProxy
+          })
         );
         grantedAny = true;
         const grantedRes = buildGrantedOrgResult(latestOrgs[key], item.org, joinRes, token);
@@ -146,8 +143,7 @@ export function useTokenAccessBatchActions({
           v1.checkTokenOrgAccess({
             id: encodeURIComponent(runTokenId),
             org: encodeURIComponent(item.org),
-          }),
-          serverConfig.useProxy
+          })
         );
         latestOrgs = { ...latestOrgs, [key]: res };
         return hasOrgAdminAccess(res);
@@ -183,8 +179,7 @@ export function useTokenAccessBatchActions({
             id: encodeURIComponent(runTokenId),
             org: encodeURIComponent(item.org),
             repo: encodeURIComponent(item.repoName),
-          }),
-          serverConfig.useProxy
+          })
         );
         latestRepos = { ...latestRepos, [key]: res };
         return Boolean(res.accessible && res.canPush);

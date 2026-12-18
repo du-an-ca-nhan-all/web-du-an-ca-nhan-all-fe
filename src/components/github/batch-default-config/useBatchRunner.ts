@@ -6,7 +6,6 @@ import {
   type GitHubRepoDefaultConfigRequest,
   type GitHubRepoDefaultConfigResponse,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { buildDomainHref, isAuthApiError } from '../../../utils/github';
 import type { BatchItemResult, BatchTargetRepo } from './types';
@@ -17,7 +16,6 @@ interface UseBatchRunnerOptions {
 }
 
 export function useBatchRunner({ onProgressOrDone, onAuthFailure }: UseBatchRunnerOptions) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -122,8 +120,7 @@ export function useBatchRunner({ onProgressOrDone, onAuthFailure }: UseBatchRunn
             v1.configureDefaultRepo(
               { org: encodeURIComponent(item.org), repo: encodeURIComponent(item.repoName) },
               payload
-            ),
-            serverConfig.useProxy
+            )
           );
           localSuccess += 1;
           if (mountedRef.current) {
@@ -182,7 +179,7 @@ export function useBatchRunner({ onProgressOrDone, onAuthFailure }: UseBatchRunn
         }`,
       });
     },
-    [notify, onAuthFailure, onProgressOrDone, serverConfig.useProxy, v1, waitWithCancel]
+    [notify, onAuthFailure, onProgressOrDone, v1, waitWithCancel]
   );
 
   const handleStop = useCallback(() => {

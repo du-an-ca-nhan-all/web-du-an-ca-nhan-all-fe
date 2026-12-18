@@ -4,7 +4,6 @@ import type { ApiServerConfig, ServerPreset } from '../types/api';
 import {
   ApiClientError,
   getServiceRolesCatalog,
-  isLocalhostUrl,
   SERVER_PRESETS,
 } from '../services/accountApi';
 
@@ -27,19 +26,16 @@ export function ServerConfigControl({ value, onChange, compact = false }: Server
       onChange({
         preset: 'staging',
         baseUrl: SERVER_PRESETS.staging.url,
-        useProxy: true,
       });
     } else if (preset === 'local') {
       onChange({
         preset: 'local',
         baseUrl: SERVER_PRESETS.local.url,
-        useProxy: false,
       });
     } else {
       onChange({
         preset: 'custom',
         baseUrl: value.baseUrl,
-        useProxy: !isLocalhostUrl(value.baseUrl),
       });
     }
   };
@@ -49,7 +45,6 @@ export function ServerConfigControl({ value, onChange, compact = false }: Server
     onChange({
       preset: 'custom',
       baseUrl: raw,
-      useProxy: !isLocalhostUrl(raw),
     });
   };
 
@@ -136,22 +131,6 @@ export function ServerConfigControl({ value, onChange, compact = false }: Server
           }`}
         />
       </div>
-
-      <label className="flex items-start gap-2.5 cursor-pointer select-none">
-        <input
-          type="checkbox"
-          checked={value.useProxy}
-          onChange={(e) => {
-            setTestResult(null);
-            onChange({ ...value, useProxy: e.target.checked });
-          }}
-          className="mt-0.5 h-3.5 w-3.5 rounded border-slate-300 dark:border-slate-700 accent-blue-600"
-        />
-        <span className="text-xs leading-relaxed text-slate-600 dark:text-slate-400">
-          Chuyển tiếp qua máy chủ trung gian (tránh lỗi CORS cho Staging/Remote; nên tắt khi dùng{' '}
-          <span className="font-mono text-slate-700 dark:text-slate-300">localhost</span>).
-        </span>
-      </label>
 
       {testResult && (
         <div

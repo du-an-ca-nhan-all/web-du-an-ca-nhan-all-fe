@@ -1,5 +1,5 @@
 import { Moon, Sun } from 'lucide-react';
-import type { ThemeMode } from '../../utils/ssrState';
+import type { ThemeMode } from '../../context/ThemeContext';
 
 interface LoginHeaderProps {
   theme: ThemeMode;

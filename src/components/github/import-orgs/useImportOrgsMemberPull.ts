@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ApiClientError, executeApi, useBackendClient } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import type { SyncSummaryItem, SyncSummaryState } from '../organizations/types';
 import {
@@ -26,7 +25,6 @@ export function useImportOrgsMemberPull({
   onMembersPulled,
   onAuthFailure,
 }: UseImportOrgsMemberPullParams) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -100,8 +98,7 @@ export function useImportOrgsMemberPull({
               v1.pullOrgAccounts({
                 org: encodeURIComponent(orgSlug),
                 tokenId,
-              }),
-              serverConfig.useProxy
+              })
             );
             if (!mountedRef.current || runIdRef.current !== runId) return;
             okCount += 1;
@@ -160,7 +157,7 @@ export function useImportOrgsMemberPull({
         description: outcome.description,
       });
     },
-    [tokenId, tokenLabel, v1, serverConfig.useProxy, onMembersPulled, onAuthFailure, notify]
+    [tokenId, tokenLabel, v1, onMembersPulled, onAuthFailure, notify]
   );
 
   const handlePullSingleOrg = useCallback(
@@ -176,8 +173,7 @@ export function useImportOrgsMemberPull({
           v1.pullOrgAccounts({
             org: encodeURIComponent(normalized),
             tokenId,
-          }),
-          serverConfig.useProxy
+          })
         );
         if (!mountedRef.current || runIdRef.current !== runId) return;
 
@@ -222,7 +218,7 @@ export function useImportOrgsMemberPull({
         }
       }
     },
-    [tokenId, tokenLabel, v1, serverConfig.useProxy, onMembersPulled, onAuthFailure, notify]
+    [tokenId, tokenLabel, v1, onMembersPulled, onAuthFailure, notify]
   );
 
   return {

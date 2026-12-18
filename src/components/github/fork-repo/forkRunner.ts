@@ -11,7 +11,6 @@ import type { BatchForkLogItem, LastCreatedRepoInfo } from './types';
 
 export interface SingleForkParams {
   v1: BackendClient['v1'];
-  useProxy: boolean;
   activeOrg: string;
   trimmedInputName: string;
   generatedNameUsed: boolean;
@@ -27,7 +26,6 @@ export type SingleForkOutcome =
 
 export async function runSingleFork({
   v1,
-  useProxy,
   activeOrg,
   trimmedInputName,
   generatedNameUsed,
@@ -46,8 +44,7 @@ export async function runSingleFork({
 
   try {
     const result = await executeApi(
-      v1.createForkRepository({ org: encodeURIComponent(activeOrg) }, payload),
-      useProxy
+      v1.createForkRepository({ org: encodeURIComponent(activeOrg) }, payload)
     );
     return {
       status: 'success',
@@ -73,7 +70,6 @@ export async function runSingleFork({
 
 export interface BatchForkParams {
   v1: BackendClient['v1'];
-  useProxy: boolean;
   activeOrg: string;
   count: number;
   trimmedInputName: string;
@@ -94,7 +90,6 @@ export interface BatchForkOutcome {
 
 export async function runBatchFork({
   v1,
-  useProxy,
   activeOrg,
   count,
   trimmedInputName,
@@ -128,8 +123,7 @@ export async function runBatchFork({
 
     try {
       const result = await executeApi(
-        v1.createForkRepository({ org: encodeURIComponent(activeOrg) }, payload),
-        useProxy
+        v1.createForkRepository({ org: encodeURIComponent(activeOrg) }, payload)
       );
 
       successCount += 1;

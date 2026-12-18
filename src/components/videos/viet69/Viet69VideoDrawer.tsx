@@ -62,10 +62,8 @@ export function Viet69VideoDrawer({
     setImportResult(null);
     try {
       const [infoRes, statusRes] = await Promise.all([
-        executeApi(client.v1.getVideoInfo({ video: targetVideo }), serverConfig.useProxy),
-        executeApi(client.v1.getSlugStatus({ slug: targetVideo }), serverConfig.useProxy).catch(
-          () => null
-        ),
+        executeApi(client.v1.getVideoInfo({ video: targetVideo })),
+        executeApi(client.v1.getSlugStatus({ slug: targetVideo })).catch(() => null),
       ]);
       setInfo(infoRes ?? null);
       setSlugStatus(statusRes ?? null);
@@ -79,7 +77,7 @@ export function Viet69VideoDrawer({
     } finally {
       setLoading(false);
     }
-  }, [client, serverConfig.useProxy, targetVideo, onAuthFailure]);
+  }, [client, targetVideo, onAuthFailure]);
 
   useEffect(() => {
     if (!targetVideo) {
@@ -100,8 +98,7 @@ export function Viet69VideoDrawer({
           slug: info?.id || targetVideo,
           itag,
           threads: Math.max(1, threads),
-        }),
-        serverConfig.useProxy
+        })
       );
       setImportResult(res ?? null);
       notify({
@@ -111,8 +108,7 @@ export function Viet69VideoDrawer({
       });
       onImported();
       const refreshedStatus = await executeApi(
-        client.v1.getSlugStatus({ slug: info?.id || targetVideo }),
-        serverConfig.useProxy
+        client.v1.getSlugStatus({ slug: info?.id || targetVideo })
       ).catch(() => null);
       if (refreshedStatus) setSlugStatus(refreshedStatus);
     } catch (err) {

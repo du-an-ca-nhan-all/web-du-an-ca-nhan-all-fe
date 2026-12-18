@@ -4,7 +4,6 @@ import type {
   PageVideoSexRemoteGitlabServiceModel,
   VideoSexRemoteGitlabServiceModel,
 } from '../../../api/generated/data-contracts';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 
 interface UseVideoCatalogOptions {
@@ -30,7 +29,6 @@ export function useVideoCatalog({
   onOpenInspector,
   onAuthFailure,
 }: UseVideoCatalogOptions) {
-  const { serverConfig } = useAuth();
   const client = useBackendClient();
   const { notify } = useToast();
 
@@ -59,16 +57,14 @@ export function useVideoCatalog({
               page,
               limit,
               requireVideoType,
-            }),
-            serverConfig.useProxy
+            })
           )
         : await executeApi(
             client.v1.newVideo({
               page,
               limit,
               requireVideoType,
-            }),
-            serverConfig.useProxy
+            })
           );
       setPageData(data ?? null);
       if (!selectedCategory.trim() && !requireVideoType && typeof data?.totalElements === 'number') {
@@ -86,7 +82,6 @@ export function useVideoCatalog({
     }
   }, [
     client,
-    serverConfig.useProxy,
     selectedCategory,
     selectedType,
     page,
@@ -103,10 +98,7 @@ export function useVideoCatalog({
     setRandomLoading(true);
     try {
       const requireVideoType = selectedType.trim() || undefined;
-      const res = await executeApi(
-        client.v1.findRandom({ requireVideoType }),
-        serverConfig.useProxy
-      );
+      const res = await executeApi(client.v1.findRandom({ requireVideoType }));
       const first = res?.content?.[0];
       if (first?.id) {
         onOpenInspector(first.id, first);
@@ -131,7 +123,7 @@ export function useVideoCatalog({
     } finally {
       setRandomLoading(false);
     }
-  }, [client, serverConfig.useProxy, selectedType, onOpenInspector, notify, onAuthFailure]);
+  }, [client, selectedType, onOpenInspector, notify, onAuthFailure]);
 
   const handleCheckExists = useCallback(
     async (rawId: string) => {

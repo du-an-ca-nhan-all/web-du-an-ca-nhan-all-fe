@@ -5,7 +5,6 @@ import type {
   Viet69BackfillCooldownResponse,
   Viet69BackfillStatusResponse,
 } from '../../../api/generated/data-contracts';
-import { useAuth } from '../../../context/AuthContext';
 import { formatDateTime, formatDurationSeconds } from '../../../utils/format';
 
 interface Viet69BackfillStatusCardProps {
@@ -25,7 +24,6 @@ export function Viet69BackfillStatusCard({
   onOpenDbInspector,
   onAuthFailure,
 }: Viet69BackfillStatusCardProps) {
-  const { serverConfig } = useAuth();
   const client = useBackendClient();
   const [status, setStatus] = useState<Viet69BackfillStatusResponse | null>(null);
   const [cooldowns, setCooldowns] = useState<Viet69BackfillCooldownResponse | null>(null);
@@ -36,8 +34,8 @@ export function Viet69BackfillStatusCard({
     setLoading(true);
     try {
       const [statusRes, cooldownsRes] = await Promise.all([
-        executeApi(client.v1.getBackfillStatus(), serverConfig.useProxy),
-        executeApi(client.v1.getBackfillCooldowns({ offset: 0, limit: 20 }), serverConfig.useProxy),
+        executeApi(client.v1.getBackfillStatus()),
+        executeApi(client.v1.getBackfillCooldowns({ offset: 0, limit: 20 })),
       ]);
       setStatus(statusRes ?? null);
       setCooldowns(cooldownsRes ?? null);
@@ -48,7 +46,7 @@ export function Viet69BackfillStatusCard({
     } finally {
       setLoading(false);
     }
-  }, [client, serverConfig.useProxy, onAuthFailure]);
+  }, [client, onAuthFailure]);
 
   useEffect(() => {
     void loadBackfillData();

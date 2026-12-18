@@ -7,7 +7,6 @@ import {
   type GitHubTokenResponse,
   type OrganizationEntity,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { useCopyFeedback } from '../../../hooks/useCopyFeedback';
 import { isAuthApiError } from '../../../utils/github';
@@ -31,7 +30,6 @@ export function useTokensActions({
   onAuthFailure,
   onTokenOrgsChecked,
 }: UseTokensActionsOptions) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
   const { copiedKey: copiedId, copyText } = useCopyFeedback();
@@ -89,8 +87,7 @@ export function useTokensActions({
             v1.checkTokenOrgAccess({
               id: encodeURIComponent(item.id),
               org: encodeURIComponent(orgSlug),
-            }),
-            serverConfig.useProxy
+            })
           );
           tokenOrgResults[key] = res;
           if (!hasOrgAdminAccess(res)) allOrgsOk = false;
@@ -124,7 +121,7 @@ export function useTokensActions({
       title: `Đã kiểm tra quyền Org cho ${superTokens.length} Super Token`,
       description: `Đủ quyền toàn bộ ${validOrgs.length} Org: ${fullCount} · Thiếu quyền: ${partialCount}`,
     });
-  }, [organizations, superTokens, v1, serverConfig.useProxy, onAuthFailure, onTokenOrgsChecked, notify]);
+  }, [organizations, superTokens, v1, onAuthFailure, onTokenOrgsChecked, notify]);
 
   const handleToggleFlags = useCallback(
     async (
@@ -142,8 +139,7 @@ export function useTokensActions({
               isActive: next.isActive ?? item.isActive,
               isSuperToken: next.isSuperToken ?? item.isSuperToken,
             }
-          ),
-          serverConfig.useProxy
+          )
         );
         if (!mountedRef.current) return;
         notify({
@@ -161,7 +157,7 @@ export function useTokensActions({
         if (mountedRef.current) setUpdatingId(null);
       }
     },
-    [v1, serverConfig.useProxy, notify, onRefresh, handleMutationError]
+    [v1, notify, onRefresh, handleMutationError]
   );
 
   const handleSyncAccount = useCallback(
@@ -171,8 +167,7 @@ export function useTokensActions({
       setActionError(null);
       try {
         const updated = await executeApi(
-          v1.syncAccountInfo({ id: encodeURIComponent(item.id) }),
-          serverConfig.useProxy
+          v1.syncAccountInfo({ id: encodeURIComponent(item.id) })
         );
         if (!mountedRef.current) return;
         notify({
@@ -190,7 +185,7 @@ export function useTokensActions({
         if (mountedRef.current) setSyncingId(null);
       }
     },
-    [v1, serverConfig.useProxy, notify, onRefresh, handleMutationError]
+    [v1, notify, onRefresh, handleMutationError]
   );
 
   const handleDelete = useCallback(
@@ -200,8 +195,7 @@ export function useTokensActions({
       setActionError(null);
       try {
         await executeApi(
-          v1.deleteToken({ id: encodeURIComponent(item.id) }),
-          serverConfig.useProxy
+          v1.deleteToken({ id: encodeURIComponent(item.id) })
         );
         if (!mountedRef.current) return;
         setConfirmDeleteId(null);
@@ -220,7 +214,7 @@ export function useTokensActions({
         if (mountedRef.current) setDeletingId(null);
       }
     },
-    [v1, serverConfig.useProxy, notify, onRefresh, handleMutationError]
+    [v1, notify, onRefresh, handleMutationError]
   );
 
   return {

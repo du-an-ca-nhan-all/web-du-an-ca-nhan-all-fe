@@ -9,7 +9,6 @@ import {
   type PostgresBackupResult,
   type PostgresRestoreResult,
 } from '../../api';
-import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useCopyFeedback } from '../../hooks/useCopyFeedback';
 import { formatFileSize } from '../../utils/format';
@@ -20,7 +19,6 @@ export interface UsePostgresBackupOptions {
 }
 
 export function usePostgresBackup({ onAuthFailure }: UsePostgresBackupOptions) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
   const { copiedKey, copyText } = useCopyFeedback(1800);
@@ -59,10 +57,7 @@ export function usePostgresBackup({ onAuthFailure }: UsePostgresBackupOptions) {
       if (folderVal) query.folderPath = folderVal;
 
       try {
-        const data = await executeApi(
-          v1.getLatestBackupManifest(query),
-          serverConfig.useProxy
-        );
+        const data = await executeApi(v1.getLatestBackupManifest(query));
         setManifest(data ?? null);
       } catch (err) {
         if (isAuthApiError(err)) {
@@ -79,14 +74,14 @@ export function usePostgresBackup({ onAuthFailure }: UsePostgresBackupOptions) {
         setLoadingManifest(false);
       }
     },
-    [v1, serverConfig.useProxy, repository, branch, folderPath, onAuthFailure]
+    [v1, repository, branch, folderPath, onAuthFailure]
   );
 
   useEffect(() => {
     void loadManifest({ repository: '', branch: '', folderPath: '' });
     // Load default manifest on initial mount or when backend client changes
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [v1, serverConfig.useProxy]);
+  }, [v1]);
 
   const handleApplySourceFilter = (event: FormEvent) => {
     event.preventDefault();
@@ -105,7 +100,7 @@ export function usePostgresBackup({ onAuthFailure }: UsePostgresBackupOptions) {
     setBackingUp(true);
     setBackupError(null);
     try {
-      const result = await executeApi(v1.triggerBackupNow(), serverConfig.useProxy);
+      const result = await executeApi(v1.triggerBackupNow());
       setBackupResult(result);
       notify({
         tone: result.success === false ? 'error' : 'success',

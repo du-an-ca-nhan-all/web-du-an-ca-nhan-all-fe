@@ -100,7 +100,7 @@ export const ADMIN_MODULES: AdminModuleDefinition[] = [
     group: 'ecosystem',
     label: 'Kết nối & Phiên',
     breadcrumb: 'Hệ sinh thái / Kết nối & Phiên Super Admin',
-    description: 'Kiểm tra máy chủ API đang kết nối, chế độ proxy CORS và thông tin phiên JWT hiện tại.',
+    description: 'Kiểm tra máy chủ API đang kết nối và thông tin phiên JWT hiện tại.',
     icon: SlidersHorizontal,
     status: 'active',
   },

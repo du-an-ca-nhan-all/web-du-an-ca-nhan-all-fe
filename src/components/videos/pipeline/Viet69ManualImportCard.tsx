@@ -14,7 +14,6 @@ import type {
   Viet69ImportResponse,
   Viet69SlugStatusResponse,
 } from '../../../api/generated/data-contracts';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { useCopyFeedback } from '../../../hooks/useCopyFeedback';
 import { formatDateTime, formatFileSize } from '../../../utils/format';
@@ -32,7 +31,6 @@ export function Viet69ManualImportCard({
   onOpenDbInspector,
   onAuthFailure,
 }: Viet69ManualImportCardProps) {
-  const { serverConfig } = useAuth();
   const client = useBackendClient();
   const { notify } = useToast();
   const { copyText } = useCopyFeedback();
@@ -54,10 +52,7 @@ export function Viet69ManualImportCard({
     setChecking(true);
     setError(null);
     try {
-      const res = await executeApi(
-        client.v1.getSlugStatus({ slug: value }),
-        serverConfig.useProxy
-      );
+      const res = await executeApi(client.v1.getSlugStatus({ slug: value }));
       setSlugStatus(res ?? null);
     } catch (err) {
       if (err instanceof ApiClientError) {
@@ -86,8 +81,7 @@ export function Viet69ManualImportCard({
           slug: value,
           itag: Number.isFinite(parsedItag) ? parsedItag : undefined,
           threads: parsedThreads,
-        }),
-        serverConfig.useProxy
+        })
       );
       setImportResult(res ?? null);
       notify({

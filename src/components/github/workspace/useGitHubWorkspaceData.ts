@@ -7,7 +7,6 @@ import {
   type GitHubTokenResponse,
   type RootDomainEntity,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { isAuthApiError } from '../../../utils/github';
 
 interface UseGitHubWorkspaceDataOptions {
@@ -47,7 +46,6 @@ export function useGitHubWorkspaceData({
   superTokenOnly,
   onAuthFailure,
 }: UseGitHubWorkspaceDataOptions) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
 
   const [organizations, setOrganizations] = useState<GitHubOrganizationResponse[]>([]);
@@ -64,10 +62,7 @@ export function useGitHubWorkspaceData({
   const loadOrganizations = useCallback(async () => {
     setOrgsError(null);
     try {
-      const list = await executeApi(
-        v1.getAllOrganizations({ includeRepoCount: true }),
-        serverConfig.useProxy
-      );
+      const list = await executeApi(v1.getAllOrganizations({ includeRepoCount: true }));
       const rawList = Array.isArray(list) ? list : [];
       setOrganizations(deduplicateOrganizations(rawList));
     } catch (err) {
@@ -81,13 +76,13 @@ export function useGitHubWorkspaceData({
           : 'Không thể tải danh sách Organization từ máy chủ.'
       );
     }
-  }, [v1, serverConfig.useProxy, onAuthFailure]);
+  }, [v1, onAuthFailure]);
 
   const loadRootDomains = useCallback(async () => {
     setRootDomainsLoading(true);
     setRootDomainsError(null);
     try {
-      const list = await executeApi(v1.getAllRootDomains(), serverConfig.useProxy);
+      const list = await executeApi(v1.getAllRootDomains());
       setRootDomains(Array.isArray(list) ? list : []);
     } catch (err) {
       if (isAuthApiError(err)) {
@@ -102,16 +97,13 @@ export function useGitHubWorkspaceData({
     } finally {
       setRootDomainsLoading(false);
     }
-  }, [v1, serverConfig.useProxy, onAuthFailure]);
+  }, [v1, onAuthFailure]);
 
   const loadTokens = useCallback(async () => {
     setTokensLoading(true);
     setTokensError(null);
     try {
-      const list = await executeApi(
-        v1.getAllTokens({ superTokenOnly }),
-        serverConfig.useProxy
-      );
+      const list = await executeApi(v1.getAllTokens({ superTokenOnly }));
       setTokens(Array.isArray(list) ? list : []);
     } catch (err) {
       if (isAuthApiError(err)) {
@@ -126,7 +118,7 @@ export function useGitHubWorkspaceData({
     } finally {
       setTokensLoading(false);
     }
-  }, [v1, superTokenOnly, serverConfig.useProxy, onAuthFailure]);
+  }, [v1, superTokenOnly, onAuthFailure]);
 
   useEffect(() => {
     void loadOrganizations();

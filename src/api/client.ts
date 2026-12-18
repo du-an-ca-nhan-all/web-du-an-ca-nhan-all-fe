@@ -7,7 +7,6 @@ import { ApiClientError, normalizeApiError } from './apiError';
 import {
   SERVER_PRESETS,
   getDefaultServerConfig,
-  isLocalhostUrl,
   normalizeBaseUrl,
 } from './serverConfig';
 
@@ -15,7 +14,6 @@ export {
   ApiClientError,
   SERVER_PRESETS,
   getDefaultServerConfig,
-  isLocalhostUrl,
   normalizeBaseUrl,
 };
 
@@ -75,7 +73,7 @@ const noCacheFetch: typeof fetch = (input, init) => {
 
 /**
  * Creates a typed OpenAPI client bundle (v1, api, test) configured with the active
- * Staging/Local/Custom server, optional CORS proxy header, and Bearer JWT authentication.
+ * Staging/Local/Custom server and Bearer JWT authentication.
  */
 export function createBackendClient(
   config: ApiServerConfig,
@@ -90,17 +88,13 @@ export function createBackendClient(
     Accept: 'application/json, text/plain, */*',
   };
 
-  if (config.useProxy) {
-    defaultHeaders['x-target-base-url'] = normalizedBaseUrl;
-  }
-
   if (session?.accessToken) {
     const scheme = session.tokenType?.trim() || 'Bearer';
     defaultHeaders.Authorization = `${scheme} ${session.accessToken}`;
   }
 
   const http = new HttpClient<BearerSecurityData>({
-    baseUrl: config.useProxy ? '/api/proxy' : normalizedBaseUrl,
+    baseUrl: normalizedBaseUrl,
     customFetch: noCacheFetch,
     baseApiParams: {
       headers: defaultHeaders,
@@ -137,8 +131,7 @@ export function createBackendClient(
  * (for Springdoc wildcard media-type endpoints) and normalizing failures into ApiClientError.
  */
 export async function executeApi<T>(
-  requestPromise: Promise<HttpResponse<T, unknown>>,
-  useProxy = true
+  requestPromise: Promise<HttpResponse<T, unknown>>
 ): Promise<T> {
   try {
     const response = await requestPromise;
@@ -159,6 +152,6 @@ export async function executeApi<T>(
 
     return response.data;
   } catch (err: unknown) {
-    throw await normalizeApiError(err, useProxy);
+    throw await normalizeApiError(err);
   }
 }

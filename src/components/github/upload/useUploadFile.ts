@@ -6,7 +6,6 @@ import {
   useBackendClient,
   type UploadFileParams,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { useCopyFeedback } from '../../../hooks/useCopyFeedback';
 import { isAuthApiError } from '../../../utils/github';
@@ -16,7 +15,6 @@ import { useUploadHistory } from './useUploadHistory';
 import { useUploadQueue } from './useUploadQueue';
 
 export function useUploadFile({ repos, activeOrg, onAuthFailure }: UploadFilePanelProps) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
   const { copiedKey, copyText } = useCopyFeedback(1800);
@@ -102,10 +100,7 @@ export function useUploadFile({ repos, activeOrg, onAuthFailure }: UploadFilePan
       setUploadProgress({ current: i + 1, total: queue.selectedFiles.length });
 
       try {
-        const response = await executeApi(
-          v1.uploadFile(queryParams, { file }),
-          serverConfig.useProxy
-        );
+        const response = await executeApi(v1.uploadFile(queryParams, { file }));
         createdEntries.push({
           id: `${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
           uploadedAt: new Date().toISOString(),

@@ -6,7 +6,6 @@ import {
   useBackendClient,
   type GitHubOrgInvitationResponse,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { isAuthApiError } from '../../../utils/github';
 
 interface UseManagedOrgsOptions {
@@ -22,7 +21,6 @@ export function useManagedOrgs({
   mountedRef,
   onAuthFailure,
 }: UseManagedOrgsOptions) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
 
   const [managedOrgs, setManagedOrgs] = useState<GitHubOrgInvitationResponse[]>([]);
@@ -40,8 +38,7 @@ export function useManagedOrgs({
         v1.listOrgInvitations({
           id: encodeURIComponent(inviterTokenId),
           state: 'active',
-        }),
-        serverConfig.useProxy
+        })
       );
       if (!mountedRef.current) return;
       const list = Array.isArray(memberships) ? memberships : [];
@@ -77,7 +74,7 @@ export function useManagedOrgs({
     } finally {
       if (mountedRef.current) setOrgsLoading(false);
     }
-  }, [inviterTokenId, v1, serverConfig.useProxy, mountedRef, onAuthFailure]);
+  }, [inviterTokenId, v1, mountedRef, onAuthFailure]);
 
   const allMultiSelected =
     managedOrgs.length > 0 && selectedMultiOrgs.size === managedOrgs.length;

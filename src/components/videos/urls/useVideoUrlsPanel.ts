@@ -4,7 +4,6 @@ import type {
   PageVideoUrlDecodeWithIdModel,
   VideoUrlDecodeModel,
 } from '../../../api/generated/data-contracts';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { DEFAULT_VIDEO_URL_TYPE } from '../videoConstants';
 
@@ -16,7 +15,6 @@ interface UseVideoUrlsPanelOptions {
 }
 
 export function useVideoUrlsPanel({ selectedType, onAuthFailure }: UseVideoUrlsPanelOptions) {
-  const { serverConfig } = useAuth();
   const client = useBackendClient();
   const { notify } = useToast();
 
@@ -58,21 +56,15 @@ export function useVideoUrlsPanel({ selectedType, onAuthFailure }: UseVideoUrlsP
     try {
       const data =
         mode === 'by-type'
-          ? await executeApi(
-              client.v1.findType({ type: activeType, page, limit }),
-              serverConfig.useProxy
-            )
-          : await executeApi(
-              client.v1.findNotHaveType({ type: activeType, page, limit }),
-              serverConfig.useProxy
-            );
+          ? await executeApi(client.v1.findType({ type: activeType, page, limit }))
+          : await executeApi(client.v1.findNotHaveType({ type: activeType, page, limit }));
       setPageData(data ?? null);
     } catch (err) {
       setError(handleApiError(err, 'Không thể tải danh sách Video URLs.'));
     } finally {
       setLoading(false);
     }
-  }, [client, serverConfig.useProxy, mode, activeType, page, limit, handleApiError]);
+  }, [client, mode, activeType, page, limit, handleApiError]);
 
   useEffect(() => {
     void loadPagedUrls();
@@ -85,10 +77,7 @@ export function useVideoUrlsPanel({ selectedType, onAuthFailure }: UseVideoUrlsP
       setLoading(true);
       setError(null);
       try {
-        const res = await executeApi(
-          client.v1.findById1({ id: targetId }),
-          serverConfig.useProxy
-        );
+        const res = await executeApi(client.v1.findById1({ id: targetId }));
         setLookupResults(Array.isArray(res) ? res : []);
       } catch (err) {
         setError(handleApiError(err, `Không tìm thấy URL cho video "${targetId}".`));
@@ -97,7 +86,7 @@ export function useVideoUrlsPanel({ selectedType, onAuthFailure }: UseVideoUrlsP
         setLoading(false);
       }
     },
-    [client, serverConfig.useProxy, lookupId, handleApiError]
+    [client, lookupId, handleApiError]
   );
 
   const handleSaveUrl = useCallback(
@@ -115,8 +104,7 @@ export function useVideoUrlsPanel({ selectedType, onAuthFailure }: UseVideoUrlsP
             typeVideoUrl: payload.typeVideoUrl.trim(),
             urlVideo: payload.urlVideo.trim(),
             extraData: payload.extraData?.trim() || undefined,
-          }),
-          serverConfig.useProxy
+          })
         );
         notify({
           tone: 'success',
@@ -140,7 +128,7 @@ export function useVideoUrlsPanel({ selectedType, onAuthFailure }: UseVideoUrlsP
         setSavingUrl(false);
       }
     },
-    [client, serverConfig.useProxy, notify, mode, lookupId, handleLookupById, loadPagedUrls, handleApiError]
+    [client, notify, mode, lookupId, handleLookupById, loadPagedUrls, handleApiError]
   );
 
   const handleDeleteUrl = useCallback(
@@ -148,10 +136,7 @@ export function useVideoUrlsPanel({ selectedType, onAuthFailure }: UseVideoUrlsP
       const key = `${videoId}::${videoType}`;
       setDeletingKey(key);
       try {
-        await executeApi(
-          client.v1.delete({ videoId, videoType }),
-          serverConfig.useProxy
-        );
+        await executeApi(client.v1.delete({ videoId, videoType }));
         notify({
           tone: 'success',
           title: 'Đã xoá Video URL',
@@ -172,17 +157,14 @@ export function useVideoUrlsPanel({ selectedType, onAuthFailure }: UseVideoUrlsP
         setDeletingKey(null);
       }
     },
-    [client, serverConfig.useProxy, notify, mode, handleLookupById, loadPagedUrls, handleApiError]
+    [client, notify, mode, handleLookupById, loadPagedUrls, handleApiError]
   );
 
   const handleBackfillViet69 = useCallback(
     async (slug: string) => {
       setBackfillingId(slug);
       try {
-        const res = await executeApi(
-          client.v1.importFromViet69({ slug }),
-          serverConfig.useProxy
-        );
+        const res = await executeApi(client.v1.importFromViet69({ slug }));
         notify({
           tone: 'success',
           title: `Backfill Viet69: ${res?.status || 'Xong'}`,
@@ -199,7 +181,7 @@ export function useVideoUrlsPanel({ selectedType, onAuthFailure }: UseVideoUrlsP
         setBackfillingId(null);
       }
     },
-    [client, serverConfig.useProxy, notify, loadPagedUrls, handleApiError]
+    [client, notify, loadPagedUrls, handleApiError]
   );
 
   return {

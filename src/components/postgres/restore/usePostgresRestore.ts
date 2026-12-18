@@ -7,7 +7,6 @@ import {
   type PostgresRestoreRequest,
   type PostgresRestoreResult,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import { formatFileSize } from '../../../utils/format';
@@ -34,7 +33,6 @@ export function usePostgresRestore({
   onRestored,
   onAuthFailure,
 }: UsePostgresRestoreOptions) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -75,7 +73,7 @@ export function usePostgresRestore({
     if (folderPath.trim()) payload.folderPath = folderPath.trim();
 
     try {
-      const result = await executeApi(v1.restoreFromBackup(payload), serverConfig.useProxy);
+      const result = await executeApi(v1.restoreFromBackup(payload));
       notify({
         tone: result.success === false ? 'error' : 'success',
         title:

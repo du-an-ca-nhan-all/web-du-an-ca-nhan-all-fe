@@ -5,7 +5,6 @@ import type {
   VideoUrlDecodeModel,
   Viet69ImportResponse,
 } from '../../../api/generated/data-contracts';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { DEFAULT_VIDEO_URL_TYPE } from '../videoConstants';
 
@@ -24,7 +23,6 @@ export function useVideoInspector({
   onDeletedEntireVideo,
   onAuthFailure,
 }: UseVideoInspectorOptions) {
-  const { serverConfig } = useAuth();
   const client = useBackendClient();
   const { notify } = useToast();
 
@@ -73,10 +71,9 @@ export function useVideoInspector({
             id: videoId,
             findSubVideo,
             requireVideoType: requireVideoType.trim() || undefined,
-          }),
-          serverConfig.useProxy
+          })
         ),
-        executeApi(client.v1.findById1({ id: videoId }), serverConfig.useProxy).catch(() => []),
+        executeApi(client.v1.findById1({ id: videoId })).catch(() => []),
       ]);
       setDetail(detailRes ?? null);
       setImageUrlInput(detailRes?.imageUrl ?? '');
@@ -86,7 +83,7 @@ export function useVideoInspector({
     } finally {
       setLoading(false);
     }
-  }, [client, serverConfig.useProxy, videoId, findSubVideo, requireVideoType, handleApiError]);
+  }, [client, videoId, findSubVideo, requireVideoType, handleApiError]);
 
   useEffect(() => {
     if (!videoId) {
@@ -109,8 +106,7 @@ export function useVideoInspector({
     setSavingImage(true);
     try {
       const updated = await executeApi(
-        client.v1.updateImageUrl({ id: videoId, imageUrl: imageUrlInput.trim() }),
-        serverConfig.useProxy
+        client.v1.updateImageUrl({ id: videoId, imageUrl: imageUrlInput.trim() })
       );
       setDetail((prev) => ({
         ...prev,
@@ -144,8 +140,7 @@ export function useVideoInspector({
           typeVideoUrl: newUrlType.trim(),
           urlVideo: newUrlValue.trim(),
           extraData: newUrlExtra.trim() || undefined,
-        }),
-        serverConfig.useProxy
+        })
       );
       notify({
         tone: 'success',
@@ -172,10 +167,7 @@ export function useVideoInspector({
     const isLastType = urls.length <= 1;
     setDeletingType(videoType);
     try {
-      await executeApi(
-        client.v1.delete({ videoId, videoType }),
-        serverConfig.useProxy
-      );
+      await executeApi(client.v1.delete({ videoId, videoType }));
       notify({
         tone: 'success',
         title: isLastType ? 'Đã xoá video khỏi hệ thống' : `Đã xoá URL type ${videoType}`,
@@ -206,10 +198,7 @@ export function useVideoInspector({
     setImportingBackfill(true);
     setBackfillResult(null);
     try {
-      const res = await executeApi(
-        client.v1.importFromViet69({ slug: videoId }),
-        serverConfig.useProxy
-      );
+      const res = await executeApi(client.v1.importFromViet69({ slug: videoId }));
       setBackfillResult(res ?? null);
       notify({
         tone: 'success',

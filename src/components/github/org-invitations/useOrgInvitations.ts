@@ -6,7 +6,6 @@ import {
   type GitHubOrgInvitationResponse,
   type GitHubTokenResponse,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { isAuthApiError } from '../../../utils/github';
 import {
   countPendingInvitations,
@@ -31,7 +30,6 @@ export function useOrgInvitations({
   onMembershipChanged,
   onAuthFailure,
 }: UseOrgInvitationsParams) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
 
   const [stateFilter, setStateFilter] = useState<InvitationStateFilter>('pending');
@@ -74,8 +72,7 @@ export function useOrgInvitations({
       clearActionErrorRef.current();
       try {
         const list = await executeApi(
-          v1.listOrgInvitations({ id: encodeURIComponent(tokenId), state: targetState }),
-          serverConfig.useProxy
+          v1.listOrgInvitations({ id: encodeURIComponent(tokenId), state: targetState })
         );
         if (!mountedRef.current || loadRequestIdRef.current !== requestId) return;
         const safeList = Array.isArray(list) ? list : [];
@@ -106,7 +103,7 @@ export function useOrgInvitations({
         }
       }
     },
-    [tokenId, v1, serverConfig.useProxy, onAuthFailure]
+    [tokenId, v1, onAuthFailure]
   );
 
   const actions = useInvitationActions({

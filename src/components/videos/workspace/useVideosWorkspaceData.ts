@@ -4,14 +4,12 @@ import type {
   CategoryServiceModel,
   Viet69PageCrawlStatusResponse,
 } from '../../../api/generated/data-contracts';
-import { useAuth } from '../../../context/AuthContext';
 
 interface UseVideosWorkspaceDataOptions {
   onAuthFailure: (message: string) => void;
 }
 
 export function useVideosWorkspaceData({ onAuthFailure }: UseVideosWorkspaceDataOptions) {
-  const { serverConfig } = useAuth();
   const client = useBackendClient();
 
   const [categories, setCategories] = useState<CategoryServiceModel[]>([]);
@@ -39,27 +37,27 @@ export function useVideosWorkspaceData({ onAuthFailure }: UseVideosWorkspaceData
     setCategoriesLoading(true);
     setCategoriesError(null);
     try {
-      const data = await executeApi(client.v1.categorys(), serverConfig.useProxy);
+      const data = await executeApi(client.v1.categorys());
       setCategories(Array.isArray(data) ? data : []);
     } catch (err) {
       setCategoriesError(handleApiError(err, 'Không thể tải danh sách category.'));
     } finally {
       setCategoriesLoading(false);
     }
-  }, [client, serverConfig.useProxy, handleApiError]);
+  }, [client, handleApiError]);
 
   const loadCrawlStatus = useCallback(async () => {
     setCrawlStatusLoading(true);
     setCrawlStatusError(null);
     try {
-      const data = await executeApi(client.v1.getStatus(), serverConfig.useProxy);
+      const data = await executeApi(client.v1.getStatus());
       setCrawlStatus(data ?? null);
     } catch (err) {
       setCrawlStatusError(handleApiError(err, 'Không thể tải trạng thái crawl job Viet69.'));
     } finally {
       setCrawlStatusLoading(false);
     }
-  }, [client, serverConfig.useProxy, handleApiError]);
+  }, [client, handleApiError]);
 
   useEffect(() => {
     void loadCategories();

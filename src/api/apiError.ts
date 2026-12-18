@@ -75,7 +75,7 @@ export function isHttpResponse(err: unknown): err is HttpResponse<unknown, unkno
   );
 }
 
-export async function normalizeApiError(err: unknown, useProxy: boolean): Promise<ApiClientError> {
+export async function normalizeApiError(err: unknown): Promise<ApiClientError> {
   if (err instanceof ApiClientError) {
     return err;
   }
@@ -108,8 +108,7 @@ export async function normalizeApiError(err: unknown, useProxy: boolean): Promis
   }
 
   const detail = err instanceof Error ? err.message : undefined;
-  const hint = useProxy
-    ? 'Không thể kết nối qua máy chủ trung gian.'
-    : 'Không thể kết nối trực tiếp tới máy chủ API (kiểm tra CORS hoặc đảm bảo backend đang chạy).';
+  const hint =
+    'Không thể kết nối trực tiếp tới máy chủ API (kiểm tra CORS hoặc đảm bảo backend đang chạy).';
   return new ApiClientError(hint, 0, 'NETWORK_ERROR', detail);
 }

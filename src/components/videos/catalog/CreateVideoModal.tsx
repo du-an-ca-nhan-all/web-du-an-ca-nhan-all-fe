@@ -5,7 +5,6 @@ import type {
   CategoryServiceModel,
   CreateVideoRequest,
 } from '../../../api/generated/data-contracts';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
 
@@ -25,7 +24,6 @@ export function CreateVideoModal({
   onAuthFailure,
 }: CreateVideoModalProps) {
   useEscapeKey(open, onClose);
-  const { serverConfig } = useAuth();
   const client = useBackendClient();
   const { notify } = useToast();
 
@@ -83,7 +81,7 @@ export function CreateVideoModal({
         categoryServiceModels: categoryServiceModels.length > 0 ? categoryServiceModels : undefined,
       };
 
-      const res = await executeApi(client.v1.createVideo(payload), serverConfig.useProxy);
+      const res = await executeApi(client.v1.createVideo(payload));
       notify({
         tone: 'success',
         title: 'Đã tạo video mới',

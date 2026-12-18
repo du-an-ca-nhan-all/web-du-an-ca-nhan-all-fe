@@ -7,7 +7,6 @@ import {
   type GitHubTokenAccountStatusResponse,
   type GitHubTokenResponse,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { isAuthApiError } from '../../../utils/github';
 import { getAccountStatusMeta, normalizeAccountStatus } from './tokenAccountStatus';
@@ -26,7 +25,6 @@ export function useTokenStatusCheck({
   onRefresh,
   onAuthFailure,
 }: UseTokenStatusCheckOptions) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -62,8 +60,7 @@ export function useTokenStatusCheck({
 
       try {
         const res = await executeApi(
-          v1.checkAccountStatus({ id: encodeURIComponent(item.id) }),
-          serverConfig.useProxy
+          v1.checkAccountStatus({ id: encodeURIComponent(item.id) })
         );
         if (!mountedRef.current) return;
 
@@ -109,7 +106,7 @@ export function useTokenStatusCheck({
         if (mountedRef.current) setCheckingStatusId(null);
       }
     },
-    [v1, serverConfig.useProxy, notify, onRefresh, onAuthFailure]
+    [v1, notify, onRefresh, onAuthFailure]
   );
 
   const handleCheckAllStatuses = useCallback(
@@ -133,8 +130,7 @@ export function useTokenStatusCheck({
 
         try {
           const res = await executeApi(
-            v1.checkAccountStatus({ id: encodeURIComponent(tokenId) }),
-            serverConfig.useProxy
+            v1.checkAccountStatus({ id: encodeURIComponent(tokenId) })
           );
           if (!mountedRef.current) return;
 
@@ -188,7 +184,7 @@ export function useTokenStatusCheck({
 
       onRefresh();
     },
-    [v1, serverConfig.useProxy, notify, onRefresh, onAuthFailure]
+    [v1, notify, onRefresh, onAuthFailure]
   );
 
   return {

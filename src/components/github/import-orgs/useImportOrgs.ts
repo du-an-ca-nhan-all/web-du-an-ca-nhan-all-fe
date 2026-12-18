@@ -7,7 +7,6 @@ import {
   type GitHubImportOrganizationsResponse,
   type GitHubTokenResponse,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { isAuthApiError } from '../../../utils/github';
 
@@ -24,7 +23,6 @@ export function useImportOrgs({
   onImported,
   onAuthFailure,
 }: UseImportOrgsParams) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -58,8 +56,7 @@ export function useImportOrgs({
     setError(null);
     try {
       const list = await executeApi(
-        v1.getAccessibleOrganizations({ id: encodeURIComponent(tokenId) }),
-        serverConfig.useProxy
+        v1.getAccessibleOrganizations({ id: encodeURIComponent(tokenId) })
       );
       if (!mountedRef.current || loadRequestIdRef.current !== requestId) return;
       const safeList = Array.isArray(list) ? list : [];
@@ -91,7 +88,7 @@ export function useImportOrgs({
         setLoading(false);
       }
     }
-  }, [tokenId, v1, serverConfig.useProxy, onAuthFailure]);
+  }, [tokenId, v1, onAuthFailure]);
 
   useEffect(() => {
     if (!token) return;
@@ -158,8 +155,7 @@ export function useImportOrgs({
         v1.importSelectedOrganizations(
           { id: encodeURIComponent(tokenId) },
           { orgs: Array.from(selectedOrgs) }
-        ),
-        serverConfig.useProxy
+        )
       );
       if (!mountedRef.current) return;
       setImportResult(result);
@@ -196,7 +192,7 @@ export function useImportOrgs({
         setImporting(false);
       }
     }
-  }, [tokenId, selectedOrgs, v1, serverConfig.useProxy, notify, onImported, loadAccessibleOrgs, onAuthFailure]);
+  }, [tokenId, selectedOrgs, v1, notify, onImported, loadAccessibleOrgs, onAuthFailure]);
 
   return {
     orgs,

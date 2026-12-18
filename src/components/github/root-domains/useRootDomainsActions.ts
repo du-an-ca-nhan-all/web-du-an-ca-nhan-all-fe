@@ -5,7 +5,6 @@ import {
   useBackendClient,
   type RootDomainEntity,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { isAuthApiError } from '../../../utils/github';
 
@@ -26,7 +25,6 @@ export function useRootDomainsActions({
   onRefresh,
   onAuthFailure,
 }: UseRootDomainsActionsOptions) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -56,8 +54,7 @@ export function useRootDomainsActions({
           v1.createRootDomain({
             domain: normalized,
             ...(descriptionInput.trim() ? { description: descriptionInput.trim() } : {}),
-          }),
-          serverConfig.useProxy
+          })
         );
         setDomainInput('');
         setDescriptionInput('');
@@ -81,7 +78,7 @@ export function useRootDomainsActions({
         setCreating(false);
       }
     },
-    [domainInput, descriptionInput, v1, serverConfig.useProxy, notify, onRefresh, onAuthFailure]
+    [domainInput, descriptionInput, v1, notify, onRefresh, onAuthFailure]
   );
 
   const handleDelete = useCallback(
@@ -90,7 +87,7 @@ export function useRootDomainsActions({
       setDeletingId(item.id);
       setDeleteError(null);
       try {
-        await executeApi(v1.deleteRootDomain({ id: item.id }), serverConfig.useProxy);
+        await executeApi(v1.deleteRootDomain({ id: item.id }));
         setConfirmDeleteId(null);
         notify({
           tone: 'info',
@@ -110,7 +107,7 @@ export function useRootDomainsActions({
         setDeletingId(null);
       }
     },
-    [v1, serverConfig.useProxy, notify, onRefresh, onAuthFailure]
+    [v1, notify, onRefresh, onAuthFailure]
   );
 
   return {

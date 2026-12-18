@@ -51,8 +51,7 @@ export interface Viet69DownloadUrlOptions {
 
 export function buildViet69DownloadUrl(
   serverConfig: ApiServerConfig,
-  options: Viet69DownloadUrlOptions,
-  forceDirect = false
+  options: Viet69DownloadUrlOptions
 ): string {
   const params = new URLSearchParams();
   if (options.video?.trim()) params.set('video', options.video.trim());
@@ -66,11 +65,6 @@ export function buildViet69DownloadUrl(
   }
 
   const normalizedBase = normalizeBaseUrl(serverConfig.baseUrl);
-  if (serverConfig.useProxy && !forceDirect) {
-    params.set('__target', normalizedBase);
-    return `/api/proxy/v1/viet69/download?${params.toString()}`;
-  }
-
   return `${normalizedBase}/v1/viet69/download?${params.toString()}`;
 }
 

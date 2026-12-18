@@ -5,7 +5,6 @@ import type {
   CategoryServiceModel,
   CategoryUpsertRequest,
 } from '../../../api/generated/data-contracts';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
 
@@ -25,7 +24,6 @@ export function CategoryFormModal({
   onAuthFailure,
 }: CategoryFormModalProps) {
   useEscapeKey(open, onClose);
-  const { serverConfig } = useAuth();
   const client = useBackendClient();
   const { notify } = useToast();
 
@@ -70,9 +68,9 @@ export function CategoryFormModal({
 
     try {
       if (isEdit) {
-        await executeApi(client.v1.update(payload), serverConfig.useProxy);
+        await executeApi(client.v1.update(payload));
       } else {
-        await executeApi(client.v1.upsert(payload), serverConfig.useProxy);
+        await executeApi(client.v1.upsert(payload));
       }
       notify({
         tone: 'success',

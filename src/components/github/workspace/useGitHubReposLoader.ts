@@ -8,7 +8,6 @@ import {
   type GitHubRepoDomainStatsResponse,
   type RepositoryEntity,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { isAuthApiError } from '../../../utils/github';
 import type { GitHubDomainFilter, GitHubSubTab } from '../../../utils/router';
 import {
@@ -30,7 +29,6 @@ export function useGitHubReposLoader({
   domainFilter,
   onAuthFailure,
 }: UseGitHubReposLoaderOptions) {
-  const { serverConfig } = useAuth();
   const { http, v1, test } = useBackendClient();
 
   const [repos, setRepos] = useState<RepositoryEntity[]>([]);
@@ -60,8 +58,7 @@ export function useGitHubReposLoader({
       setReposError(null);
 
       const statsPromise = executeApi(
-        fetchGitHubRepositoryDomainStats(http, statsOnly ? '' : cleanOrg),
-        serverConfig.useProxy
+        fetchGitHubRepositoryDomainStats(http, statsOnly ? '' : cleanOrg)
       );
 
       if (statsOnly) {
@@ -76,10 +73,7 @@ export function useGitHubReposLoader({
 
       if (loadOnlyWithoutDomain) {
         const [withoutDomainRes, statsRes] = await Promise.allSettled([
-          executeApi(
-            fetchGitHubRepositoriesWithoutDomain(http, cleanOrg),
-            serverConfig.useProxy
-          ),
+          executeApi(fetchGitHubRepositoriesWithoutDomain(http, cleanOrg)),
           statsPromise,
         ]);
         if (seq !== repoLoadSeqRef.current) return;
@@ -109,10 +103,7 @@ export function useGitHubReposLoader({
 
       if (loadSingleOrgOnly) {
         const [orgReposRes, statsRes] = await Promise.allSettled([
-          executeApi(
-            v1.getRepositoriesByOrg({ org: encodeURIComponent(cleanOrg) }),
-            serverConfig.useProxy
-          ),
+          executeApi(v1.getRepositoriesByOrg({ org: encodeURIComponent(cleanOrg) })),
           statsPromise,
         ]);
         if (seq !== repoLoadSeqRef.current) return;
@@ -141,8 +132,8 @@ export function useGitHubReposLoader({
       }
 
       const [allDbReposRes, configuredSlugsRes, statsRes] = await Promise.allSettled([
-        executeApi(test.getRepositories1(), serverConfig.useProxy),
-        executeApi(v1.getRepositories(), serverConfig.useProxy),
+        executeApi(test.getRepositories1()),
+        executeApi(v1.getRepositories()),
         statsPromise,
       ]);
       if (seq !== repoLoadSeqRef.current) return;
@@ -187,7 +178,7 @@ export function useGitHubReposLoader({
       }
       setReposLoading(false);
     },
-    [http, v1, test, serverConfig.useProxy, onAuthFailure, selectedOrgFilter, domainFilter, activeTab]
+    [http, v1, test, onAuthFailure, selectedOrgFilter, domainFilter, activeTab]
   );
 
   useEffect(() => {

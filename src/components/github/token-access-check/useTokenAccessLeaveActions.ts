@@ -6,7 +6,6 @@ import {
   useBackendClient,
   type GitHubTokenResponse,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { runSequentialBatch } from './batchRunner';
 import {
@@ -58,7 +57,6 @@ export function useTokenAccessLeaveActions({
   onOrganizationsUpdated,
   onAuthFailure,
 }: UseTokenAccessLeaveActionsParams) {
-  const { serverConfig } = useAuth();
   const { http } = useBackendClient();
   const { notify } = useToast();
 
@@ -73,8 +71,7 @@ export function useTokenAccessLeaveActions({
     setError(null);
     try {
       const leaveRes = await executeApi(
-        leaveGitHubTokenOrganization(http, runTokenId, orgSlug),
-        serverConfig.useProxy
+        leaveGitHubTokenOrganization(http, runTokenId, orgSlug)
       );
       if (!isStillActive(runTokenId)) return;
       const nextOrgs = {
@@ -136,8 +133,7 @@ export function useTokenAccessLeaveActions({
         getItemKey: (item) => item.org.toLowerCase(),
         executeItem: async (item, key, runTokenId) => {
           const leaveRes = await executeApi(
-            leaveGitHubTokenOrganization(http, runTokenId, item.org),
-            serverConfig.useProxy
+            leaveGitHubTokenOrganization(http, runTokenId, item.org)
           );
           leftAny = true;
           latestOrgs = {

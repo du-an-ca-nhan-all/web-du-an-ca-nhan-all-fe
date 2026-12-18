@@ -12,7 +12,6 @@ import {
   X,
 } from 'lucide-react';
 import { ApiClientError, executeApi, useBackendClient } from '../../api';
-import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import { isAuthApiError } from '../../utils/github';
@@ -28,7 +27,6 @@ interface AddTokenModalProps {
 }
 
 export function AddTokenModal({ open, onClose, onCreated, onAuthFailure }: AddTokenModalProps) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -66,8 +64,7 @@ export function AddTokenModal({ open, onClose, onCreated, onAuthFailure }: AddTo
         v1.createToken({
           token: trimmed,
           isSuperToken,
-        }),
-        serverConfig.useProxy
+        })
       );
       notify({
         tone: 'success',

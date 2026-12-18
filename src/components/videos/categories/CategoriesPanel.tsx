@@ -11,7 +11,6 @@ import {
 } from 'lucide-react';
 import { ApiClientError, executeApi, useBackendClient } from '../../../api';
 import type { CategoryServiceModel } from '../../../api/generated/data-contracts';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { extractCategoryCount } from '../videoConstants';
 import { CategoryFormModal } from './CategoryFormModal';
@@ -33,7 +32,6 @@ export function CategoriesPanel({
   onJumpToCategoryVideos,
   onAuthFailure,
 }: CategoriesPanelProps) {
-  const { serverConfig } = useAuth();
   const client = useBackendClient();
   const { notify } = useToast();
 
@@ -60,10 +58,7 @@ export function CategoriesPanel({
   const handleCountOne = async (categoryId: string) => {
     setCountingId(categoryId);
     try {
-      const res = await executeApi(
-        client.v1.count({ category: categoryId }),
-        serverConfig.useProxy
-      );
+      const res = await executeApi(client.v1.count({ category: categoryId }));
       const countVal = extractCategoryCount(res);
       setCounts((prev) => ({ ...prev, [categoryId]: countVal }));
     } catch (err) {
@@ -89,10 +84,7 @@ export function CategoriesPanel({
       const results = await Promise.all(
         slice.map(async (catId) => {
           try {
-            const res = await executeApi(
-              client.v1.count({ category: catId }),
-              serverConfig.useProxy
-            );
+            const res = await executeApi(client.v1.count({ category: catId }));
             return [catId, extractCategoryCount(res)] as const;
           } catch {
             return null;
@@ -118,7 +110,7 @@ export function CategoriesPanel({
 
   const handleVerifyRepoCategories = async () => {
     try {
-      const res = await executeApi(client.v1.categorys1(), serverConfig.useProxy);
+      const res = await executeApi(client.v1.categorys1());
       const len = Array.isArray(res) ? res.length : 0;
       setRepoCategoriesCount(len);
       notify({

@@ -49,7 +49,6 @@ export type ServerPreset = 'staging' | 'local' | 'custom';
 export interface ApiServerConfig {
   preset: ServerPreset;
   baseUrl: string;
-  useProxy: boolean;
 }
 
 export interface AuthSession {

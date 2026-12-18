@@ -3,7 +3,6 @@ import {
   createBackendClient,
   executeApi,
   getDefaultServerConfig,
-  isLocalhostUrl,
   normalizeBaseUrl,
   SERVER_PRESETS,
 } from '../api/client';
@@ -22,7 +21,6 @@ import type {
 export {
   ApiClientError,
   getDefaultServerConfig,
-  isLocalhostUrl,
   normalizeBaseUrl,
   SERVER_PRESETS,
 };
@@ -54,7 +52,7 @@ export async function loginAccount(
     cleanPayload.serviceCode = payload.serviceCode.trim();
   }
 
-  const data = await executeApi(client.v1.login(cleanPayload), config.useProxy);
+  const data = await executeApi(client.v1.login(cleanPayload));
 
   if (!data || !data.accessToken || !data.account) {
     throw new ApiClientError(
@@ -87,7 +85,7 @@ export async function registerAccount(
   if (payload.fullName?.trim()) cleanPayload.fullName = payload.fullName.trim();
   if (payload.serviceCode?.trim()) cleanPayload.serviceCode = payload.serviceCode.trim();
 
-  const data = await executeApi(client.v1.register(cleanPayload), config.useProxy);
+  const data = await executeApi(client.v1.register(cleanPayload));
 
   return {
     accessToken: data?.accessToken || '',
@@ -104,7 +102,7 @@ export async function getAllAccounts(
   session: AuthSession
 ): Promise<AccountResponse[]> {
   const client = createBackendClient(config, session);
-  const data = await executeApi(client.v1.getAllAccounts(), config.useProxy);
+  const data = await executeApi(client.v1.getAllAccounts());
 
   if (!Array.isArray(data)) {
     return [];
@@ -118,7 +116,7 @@ export async function getAccountById(
   id: number
 ): Promise<AccountResponse> {
   const client = createBackendClient(config, session);
-  const data = await executeApi(client.v1.getAccountById({ id }), config.useProxy);
+  const data = await executeApi(client.v1.getAccountById({ id }));
   return normalizeAccount(data);
 }
 
@@ -136,8 +134,7 @@ export async function assignServiceRole(
         serviceCode: payload.serviceCode.trim(),
         role: payload.role.trim(),
       }
-    ),
-    config.useProxy
+    )
   );
   return normalizeAccount(data);
 }
@@ -153,8 +150,7 @@ export async function removeServiceRole(
     client.v1.removeServiceRole({
       id,
       serviceCode: encodeURIComponent(serviceCode.trim()),
-    }),
-    config.useProxy
+    })
   );
   return normalizeAccount(data);
 }
@@ -166,10 +162,7 @@ export async function getServiceRolesCatalog(
 ): Promise<ServiceRolesCatalogResponse> {
   const client = createBackendClient(config, session);
   const query = serviceCode?.trim() ? { serviceCode: serviceCode.trim() } : {};
-  const data = await executeApi(
-    client.v1.getServiceRolesCatalog(query),
-    config.useProxy
-  );
+  const data = await executeApi(client.v1.getServiceRolesCatalog(query));
 
   return {
     globalRole: data?.globalRole || 'SUPER_ADMIN',

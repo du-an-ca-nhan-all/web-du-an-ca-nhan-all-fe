@@ -8,7 +8,7 @@ import {
 import { useEscapeKey } from '../../hooks/useEscapeKey';
 import type { ApiServerConfig } from '../../types/api';
 import { buildAppUrl, isModifiedLinkEvent } from '../../utils/router';
-import type { ThemeMode } from '../../utils/ssrState';
+import type { ThemeMode } from '../../context/ThemeContext';
 
 interface AdminSidebarProps {
   activeModuleId: AdminModuleId;

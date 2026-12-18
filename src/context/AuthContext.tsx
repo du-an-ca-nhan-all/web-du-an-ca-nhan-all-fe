@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ApiServerConfig, AuthSession, LoginRequest } from '../types/api';
 import {
@@ -7,14 +7,7 @@ import {
   loginAccount,
   normalizeBaseUrl,
 } from '../services/accountApi';
-import {
-  SERVER_CONFIG_COOKIE_KEY,
-  SESSION_COOKIE_KEY,
-  clearBrowserCookie,
-  parseStoredServerConfig,
-  parseStoredSession,
-  setBrowserCookie,
-} from '../utils/ssrState';
+import { parseStoredServerConfig, parseStoredSession } from '../utils/clientStorage';
 
 const SESSION_STORAGE_KEY = 'sac_super_admin_session';
 const SERVER_STORAGE_KEY = 'sac_server_config';
@@ -31,20 +24,17 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-function loadStoredServerConfig(): ApiServerConfig | null {
-  if (typeof window === 'undefined') return null;
+function loadStoredServerConfig(): ApiServerConfig {
   try {
     const raw = localStorage.getItem(SERVER_STORAGE_KEY);
-    if (!raw) return null;
     return parseStoredServerConfig(raw);
   } catch (err) {
     console.warn('[Auth] Failed to read server config from storage:', err);
-    return null;
+    return getDefaultServerConfig();
   }
 }
 
 function loadStoredSession(): AuthSession | null {
-  if (typeof window === 'undefined') return null;
   try {
     const raw = localStorage.getItem(SESSION_STORAGE_KEY);
     if (!raw) return null;
@@ -64,50 +54,15 @@ function loadStoredSession(): AuthSession | null {
   }
 }
 
-export function AuthProvider({
-  initialSession = null,
-  initialServerConfig,
-  children,
-}: {
-  initialSession?: AuthSession | null;
-  initialServerConfig?: ApiServerConfig;
-  children: ReactNode;
-}) {
-  const [serverConfig, setServerConfig] = useState<ApiServerConfig>(
-    () => initialServerConfig ?? getDefaultServerConfig()
-  );
-  const [session, setSession] = useState<AuthSession | null>(() => initialSession);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [serverConfig, setServerConfig] = useState<ApiServerConfig>(loadStoredServerConfig);
+  const [session, setSession] = useState<AuthSession | null>(loadStoredSession);
   const [sessionNotice, setSessionNotice] = useState<string | null>(null);
-
-  // Sync legacy localStorage state after hydration and keep SSR cookies aligned
-  useEffect(() => {
-    const storedConfig = loadStoredServerConfig();
-    if (storedConfig) {
-      setServerConfig(storedConfig);
-      setBrowserCookie(SERVER_CONFIG_COOKIE_KEY, JSON.stringify(storedConfig), 60 * 60 * 24 * 365);
-    }
-
-    if (!initialSession) {
-      const storedSession = loadStoredSession();
-      if (storedSession) {
-        setSession(storedSession);
-        const remainingSec = Math.max(60, Math.floor((storedSession.expiresAt - Date.now()) / 1000));
-        setBrowserCookie(SESSION_COOKIE_KEY, JSON.stringify(storedSession), remainingSec);
-      }
-    } else {
-      try {
-        localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(initialSession));
-      } catch (err) {
-        console.warn('[Auth] Failed to mirror SSR session into localStorage:', err);
-      }
-    }
-  }, [initialSession]);
 
   const clearSessionNotice = useCallback(() => setSessionNotice(null), []);
 
   const logout = useCallback((reason?: string) => {
     setSession(null);
-    clearBrowserCookie(SESSION_COOKIE_KEY);
     try {
       localStorage.removeItem(SESSION_STORAGE_KEY);
     } catch (err) {
@@ -128,7 +83,6 @@ export function AuthProvider({
         session && normalizeBaseUrl(session.serverBaseUrl) !== normalized.baseUrl;
 
       setServerConfig(normalized);
-      setBrowserCookie(SERVER_CONFIG_COOKIE_KEY, JSON.stringify(normalized), 60 * 60 * 24 * 365);
       try {
         localStorage.setItem(SERVER_STORAGE_KEY, JSON.stringify(normalized));
       } catch (err) {
@@ -174,9 +128,6 @@ export function AuthProvider({
       setServerConfig(activeConfig);
       setSession(nextSession);
       setSessionNotice(null);
-
-      setBrowserCookie(SERVER_CONFIG_COOKIE_KEY, JSON.stringify(activeConfig), 60 * 60 * 24 * 365);
-      setBrowserCookie(SESSION_COOKIE_KEY, JSON.stringify(nextSession), expiresIn);
 
       try {
         localStorage.setItem(SERVER_STORAGE_KEY, JSON.stringify(activeConfig));

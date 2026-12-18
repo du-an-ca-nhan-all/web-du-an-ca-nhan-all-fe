@@ -19,7 +19,6 @@ import type {
   Viet69PageResponse,
   Viet69SlugStatusResponse,
 } from '../../../api/generated/data-contracts';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { VideoThumbnailImage } from '../settings/VideoThumbnailImage';
 import { Viet69DownloadCard } from './Viet69DownloadCard';
@@ -36,7 +35,6 @@ export function Viet69ExplorerPanel({
   onImported,
   onAuthFailure,
 }: Viet69ExplorerPanelProps) {
-  const { serverConfig } = useAuth();
   const client = useBackendClient();
   const { notify } = useToast();
 
@@ -59,10 +57,7 @@ export function Viet69ExplorerPanel({
       setLoading(true);
       setError(null);
       try {
-        const res = await executeApi(
-          client.v1.getVideosByPage({ page: targetPage }),
-          serverConfig.useProxy
-        );
+        const res = await executeApi(client.v1.getVideosByPage({ page: targetPage }));
         setPageData(res ?? null);
       } catch (err) {
         if (err instanceof ApiClientError) {
@@ -75,7 +70,7 @@ export function Viet69ExplorerPanel({
         setLoading(false);
       }
     },
-    [client, serverConfig.useProxy, onAuthFailure]
+    [client, onAuthFailure]
   );
 
   useEffect(() => {
@@ -86,10 +81,7 @@ export function Viet69ExplorerPanel({
   const handleCheckSlug = async (slug: string) => {
     setCheckingSlug(slug);
     try {
-      const res = await executeApi(
-        client.v1.getSlugStatus({ slug }),
-        serverConfig.useProxy
-      );
+      const res = await executeApi(client.v1.getSlugStatus({ slug }));
       if (res) {
         setSlugStatuses((prev) => ({ ...prev, [slug]: res }));
       }
@@ -107,10 +99,7 @@ export function Viet69ExplorerPanel({
   const handleQuickImport = async (slug: string) => {
     setImportingSlug(slug);
     try {
-      const res = await executeApi(
-        client.v1.importFromViet69({ slug, threads: 3 }),
-        serverConfig.useProxy
-      );
+      const res = await executeApi(client.v1.importFromViet69({ slug, threads: 3 }));
       notify({
         tone: 'success',
         title: `Import ${res?.status || 'Thành công'}`,

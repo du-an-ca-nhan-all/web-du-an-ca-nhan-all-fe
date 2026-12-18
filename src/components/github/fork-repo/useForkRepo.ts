@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useBackendClient, type OrganizationEntity } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import {
@@ -30,7 +29,6 @@ export function useForkRepo({
   onCreated,
   onAuthFailure,
 }: UseForkRepoParams) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -106,7 +104,6 @@ export function useForkRepo({
       setForkBatchState(null);
       const outcome = await runSingleFork({
         v1,
-        useProxy: serverConfig.useProxy,
         activeOrg,
         trimmedInputName,
         generatedNameUsed,
@@ -150,7 +147,6 @@ export function useForkRepo({
 
     const outcome = await runBatchFork({
       v1,
-      useProxy: serverConfig.useProxy,
       activeOrg,
       count,
       trimmedInputName,

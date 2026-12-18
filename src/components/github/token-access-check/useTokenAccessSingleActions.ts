@@ -5,7 +5,6 @@ import {
   useBackendClient,
   type GitHubTokenResponse,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import type {
   NormalizedRepoTarget,
@@ -55,7 +54,6 @@ export function useTokenAccessSingleActions({
   onOrganizationsUpdated,
   onAuthFailure,
 }: UseTokenAccessSingleActionsParams) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -73,8 +71,7 @@ export function useTokenAccessSingleActions({
         v1.checkTokenOrgAccess({
           id: encodeURIComponent(runTokenId),
           org: encodeURIComponent(orgSlug),
-        }),
-        serverConfig.useProxy
+        })
       );
       if (!isStillActive(runTokenId)) return;
       const nextOrgs = { ...orgResultsRef.current, [key]: res };
@@ -110,8 +107,7 @@ export function useTokenAccessSingleActions({
           id: encodeURIComponent(runTokenId),
           org: encodeURIComponent(target.org),
           repo: encodeURIComponent(target.repoName),
-        }),
-        serverConfig.useProxy
+        })
       );
       if (!isStillActive(runTokenId)) return;
       const nextRepos = { ...repoResultsRef.current, [target.key]: res };
@@ -147,8 +143,7 @@ export function useTokenAccessSingleActions({
         v1.autoJoinOrganization({
           id: encodeURIComponent(runTokenId),
           org: encodeURIComponent(orgSlug),
-        }),
-        serverConfig.useProxy
+        })
       );
       if (!isStillActive(runTokenId)) return;
       const nextOrgs = {

@@ -10,17 +10,17 @@ export default defineConfig(() => {
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/client so root-relative URLs like
+      // Copies src/assets into dist so root-relative URLs like
       // "/src/assets/images/..." still resolve in production builds.
       {
         name: 'copy-unbundled-src-assets',
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) return;
-          const clientDir = path.resolve(rootDir, 'dist/client');
+          const outDir = path.resolve(rootDir, 'dist');
           const srcAssets = path.resolve(rootDir, 'src/assets');
-          const distAssets = path.resolve(clientDir, 'src/assets');
-          if (fs.existsSync(clientDir) && fs.existsSync(srcAssets)) {
+          const distAssets = path.resolve(outDir, 'src/assets');
+          if (fs.existsSync(outDir) && fs.existsSync(srcAssets)) {
             fs.cpSync(srcAssets, distAssets, { recursive: true, force: true });
           }
         },

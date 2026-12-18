@@ -6,7 +6,6 @@ import {
   type GitHubInviteOrgMemberRequest,
   type GitHubOrgInviteMemberResponse,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import {
@@ -32,7 +31,6 @@ export function useOrgAutoInvite({
   onInvited,
   onAuthFailure,
 }: OrgAutoInviteModalProps) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -140,11 +138,8 @@ export function useOrgAutoInvite({
 
   const inviteOrg = useCallback(
     (orgSlug: string, payload: GitHubInviteOrgMemberRequest) =>
-      executeApi(
-        v1.inviteMember({ org: encodeURIComponent(orgSlug) }, payload),
-        serverConfig.useProxy
-      ),
-    [v1, serverConfig.useProxy]
+      executeApi(v1.inviteMember({ org: encodeURIComponent(orgSlug) }, payload)),
+    [v1]
   );
 
   const handleSubmit = async (event: FormEvent) => {

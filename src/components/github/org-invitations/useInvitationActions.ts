@@ -6,7 +6,6 @@ import {
   useBackendClient,
   type GitHubOrgInvitationResponse,
 } from '../../../api';
-import { useAuth } from '../../../context/AuthContext';
 import { useToast } from '../../../context/ToastContext';
 import { isAuthApiError } from '../../../utils/github';
 import type { InvitationStateFilter } from './invitationHelpers';
@@ -28,7 +27,6 @@ export function useInvitationActions({
   onMembershipChanged,
   onAuthFailure,
 }: UseInvitationActionsParams) {
-  const { serverConfig } = useAuth();
   const { v1 } = useBackendClient();
   const { notify } = useToast();
 
@@ -52,10 +50,9 @@ export function useInvitationActions({
         v1.respondToOrgInvitation(
           { id: encodeURIComponent(tokenId), org: encodeURIComponent(org) },
           { action }
-        ),
-        serverConfig.useProxy
+        )
       ),
-    [tokenId, v1, serverConfig.useProxy]
+    [tokenId, v1]
   );
 
   const handleRespond = useCallback(
