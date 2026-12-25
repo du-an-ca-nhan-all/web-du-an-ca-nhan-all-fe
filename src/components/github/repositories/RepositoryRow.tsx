@@ -6,11 +6,17 @@ import {
   Globe,
   Loader2,
   Settings2,
+  ShieldCheck,
+  Trash2,
 } from 'lucide-react';
 import type { RepositoryEntity } from '../../../api';
 import { formatShortDate } from '../../../utils/format';
 import { buildDomainHref, buildGitHubRepoUrl } from '../../../utils/github';
 import type { DefaultConfigTarget } from '../DefaultConfigModal';
+import {
+  ExistenceStatusBadge,
+  isConfirmedDeleted,
+} from '../existence/existenceStatus';
 
 export interface RepositoryIdentity {
   rowOrg: string;
@@ -41,29 +47,45 @@ interface RepositoryRowProps {
   repo: RepositoryEntity;
   selectedOrgFilter: string;
   pullingRepoKey: string | null;
+  checkingBatch: boolean;
+  checkingRepoKey: string | null;
   copiedKey: string | null;
   onCopyText: (value: string) => void;
   onOpenDefaultConfig: (target: DefaultConfigTarget) => void;
   onPullSingleRepoDomain: (org: string, repoName: string) => void;
+  onCheckSingleRepo: (org: string, repoName: string) => void;
+  onRequestDeleteRepo: (repo: RepositoryEntity) => void;
 }
 
 export function RepositoryRow({
   repo,
   selectedOrgFilter,
   pullingRepoKey,
+  checkingBatch,
+  checkingRepoKey,
   copiedKey,
   onCopyText,
   onOpenDefaultConfig,
   onPullSingleRepoDomain,
+  onCheckSingleRepo,
+  onRequestDeleteRepo,
 }: RepositoryRowProps) {
   const { rowOrg, rowRepoName, slug } = resolveRepositoryIdentity(repo, selectedOrgFilter);
   const githubUrl = buildGitHubRepoUrl(slug);
   const domainHref = buildDomainHref(repo.domain);
-  const isPullingRow = pullingRepoKey === `${rowOrg}/${rowRepoName}`;
+  const rowKey = `${rowOrg}/${rowRepoName}`;
+  const isPullingRow = pullingRepoKey === rowKey;
+  const isCheckingRow = checkingRepoKey === rowKey;
+  const isDeleted = isConfirmedDeleted(repo.existenceStatus);
 
   return (
-    <tr className="group hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
-      {/* Repository */}
+    <tr
+      className={`group transition-colors ${
+        isDeleted
+          ? 'bg-red-50/40 dark:bg-red-950/15 hover:bg-red-50/75 dark:hover:bg-red-950/25'
+          : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
+      }`}
+    >
       <td className="py-3.5 pl-5 pr-4">
         <div className="flex flex-col min-w-0">
           <a
@@ -85,7 +107,22 @@ export function RepositoryRow({
         </div>
       </td>
 
-      {/* Domain status */}
+      <td className="py-3.5 px-4">
+        <div className="flex flex-col items-start gap-0.5">
+          <ExistenceStatusBadge
+            status={repo.existenceStatus}
+            checkedAt={repo.existenceCheckedAt}
+            message={repo.existenceMessage}
+            compact
+          />
+          {repo.existenceCheckedAt && (
+            <span className="font-mono text-[10px] tabular-nums text-slate-400 dark:text-slate-500">
+              {formatShortDate(repo.existenceCheckedAt)}
+            </span>
+          )}
+        </div>
+      </td>
+
       <td className="py-3.5 px-4">
         {domainHref ? (
           <div className="flex items-center gap-2">
@@ -108,14 +145,27 @@ export function RepositoryRow({
         )}
       </td>
 
-      {/* Created Date */}
       <td className="py-3.5 px-4 font-mono tabular-nums text-slate-500 dark:text-slate-400 whitespace-nowrap">
         {formatShortDate(repo.createdAt)}
       </td>
 
-      {/* Clean Action Bar */}
       <td className="py-3.5 pl-4 pr-5 text-right whitespace-nowrap">
         <div className="inline-flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onCheckSingleRepo(rowOrg, rowRepoName)}
+            disabled={checkingBatch || Boolean(checkingRepoKey) || !rowRepoName}
+            title="Kiểm tra trạng thái tồn tại trên GitHub"
+            aria-label={`Kiểm tra tồn tại cho ${slug}`}
+            className="cursor-pointer inline-flex items-center justify-center rounded-lg border border-slate-200 dark:border-slate-700 p-1.5 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 disabled:opacity-50 transition-colors"
+          >
+            {isCheckingRow ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <ShieldCheck className="h-3.5 w-3.5" />
+            )}
+          </button>
+
           <button
             type="button"
             onClick={() =>
@@ -164,6 +214,21 @@ export function RepositoryRow({
             ) : (
               <Copy className="h-3.5 w-3.5" />
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onRequestDeleteRepo(repo)}
+            disabled={!rowRepoName}
+            title={`Xoá repository ${slug} khỏi hệ thống`}
+            aria-label={`Xoá repository ${slug}`}
+            className={`cursor-pointer inline-flex items-center justify-center rounded-lg p-1.5 transition-colors disabled:opacity-50 ${
+              isDeleted
+                ? 'bg-red-600 hover:bg-red-700 text-white'
+                : 'border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40'
+            }`}
+          >
+            <Trash2 className="h-3.5 w-3.5" />
           </button>
         </div>
       </td>

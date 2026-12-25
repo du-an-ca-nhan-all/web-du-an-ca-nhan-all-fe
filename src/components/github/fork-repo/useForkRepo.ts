@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { useBackendClient, type OrganizationEntity } from '../../../api';
+import { useBackendClient, type GitHubOrganizationResponse } from '../../../api';
 import { useToast } from '../../../context/ToastContext';
 import { useEscapeKey } from '../../../hooks/useEscapeKey';
 import {
@@ -14,7 +14,7 @@ import { useForkFormState } from './useForkFormState';
 
 interface UseForkRepoParams {
   open: boolean;
-  organizations: OrganizationEntity[];
+  organizations: GitHubOrganizationResponse[];
   defaultOrg: string;
   onClose: () => void;
   onCreated: (info: LastCreatedRepoInfo, targetOrg: string) => void;

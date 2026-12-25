@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
-import type { OrganizationEntity } from '../../../api';
+import type { GitHubOrganizationResponse } from '../../../api';
 import { isPresetSourceRepo, parseClampedForkCount } from './forkHelpers';
 import { DEFAULT_BRANCH_ONLY, DEFAULT_SOURCE_REPO, RANDOM_SOURCE_REPO } from './types';
 
 interface UseForkFormStateParams {
   open: boolean;
-  organizations: OrganizationEntity[];
+  organizations: GitHubOrganizationResponse[];
   defaultOrg: string;
 }
 

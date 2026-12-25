@@ -9,6 +9,7 @@ const __dirname = path.dirname(__filename);
 const SPEC_URL =
   process.env.OPENAPI_SPEC_URL ||
   'http://quickgg.top/be-swagger-api/openapi-main-all.yaml?a=1';
+const SPEC_FILE = process.env.OPENAPI_SPEC_FILE;
 
 const OUTPUT_DIR = path.resolve(__dirname, '../src/api/generated');
 
@@ -40,10 +41,11 @@ async function writeBarrelFile(outputDir) {
 }
 
 async function run() {
-  console.log(`Generating typed API client from: ${SPEC_URL}`);
+  const sourceLabel = SPEC_FILE ? path.resolve(SPEC_FILE) : SPEC_URL;
+  console.log(`Generating typed API client from: ${sourceLabel}`);
 
   await generateApi({
-    url: SPEC_URL,
+    ...(SPEC_FILE ? { input: path.resolve(SPEC_FILE) } : { url: SPEC_URL }),
     output: OUTPUT_DIR,
     httpClientType: 'fetch',
     modular: true,

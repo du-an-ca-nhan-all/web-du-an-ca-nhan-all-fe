@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { AlertCircle, Sparkles, Zap } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { AlertCircle } from 'lucide-react';
 import type {
   GitHubOrganizationResponse,
   GitHubPullRepoDomainResponse,
@@ -8,9 +8,19 @@ import type {
 } from '../../api';
 import { useCopyFeedback } from '../../hooks/useCopyFeedback';
 import type { DefaultConfigTarget } from './DefaultConfigModal';
+import { DeleteConfirmModal } from './existence/DeleteConfirmModal';
+import { ExistenceCheckBanner } from './existence/ExistenceCheckBanner';
+import {
+  isConfirmedDeleted,
+  normalizeExistenceStatus,
+  type ExistenceFilter,
+} from './existence/existenceStatus';
+import { MissingDomainCallout } from './repositories/MissingDomainCallout';
 import { PullSummaryCard } from './repositories/PullSummaryCard';
 import { RepositoriesTable } from './repositories/RepositoriesTable';
 import { RepositoriesToolbar, type DomainFilter } from './repositories/RepositoriesToolbar';
+import { useRepoDelete } from './repositories/useRepoDelete';
+import { useRepoExistenceCheck } from './repositories/useRepoExistenceCheck';
 
 interface RepositoriesPanelProps {
   organizations: GitHubOrganizationResponse[];
@@ -18,7 +28,7 @@ interface RepositoriesPanelProps {
   repoStats: GitHubRepoDomainStatsResponse | null;
   loading: boolean;
   error: string | null;
-  selectedOrgFilter: string; // '' = all orgs
+  selectedOrgFilter: string;
   onSelectedOrgFilterChange: (org: string) => void;
   domainFilter: DomainFilter;
   onDomainFilterChange: (filter: DomainFilter) => void;
@@ -30,6 +40,7 @@ interface RepositoriesPanelProps {
   } | null;
   onDismissPullSummary: () => void;
   onRefresh: () => void;
+  onAuthFailure: (message: string) => void;
   onOpenForkModal: () => void;
   onOpenDefaultConfig: (target: DefaultConfigTarget) => void;
   onOpenBatchDefaultConfig: () => void;
@@ -52,6 +63,7 @@ export function RepositoriesPanel({
   pullSummary,
   onDismissPullSummary,
   onRefresh,
+  onAuthFailure,
   onOpenForkModal,
   onOpenDefaultConfig,
   onOpenBatchDefaultConfig,
@@ -59,7 +71,38 @@ export function RepositoriesPanel({
   onPullSingleRepoDomain,
 }: RepositoriesPanelProps) {
   const [search, setSearch] = useState('');
+  const [existenceFilter, setExistenceFilter] = useState<ExistenceFilter>('all');
+  const [actionError, setActionError] = useState<string | null>(null);
   const { copiedKey, copyText } = useCopyFeedback();
+
+  const {
+    checkingBatch,
+    stoppingCheck,
+    checkingRepoKey,
+    checkSummary,
+    setCheckSummary,
+    handleStopRepoCheck,
+    handleCheckSingleRepo,
+    handleCheckBatchRepos,
+  } = useRepoExistenceCheck({
+    onRefresh,
+    onAuthFailure,
+    setActionError,
+  });
+
+  const {
+    deleteTarget,
+    deletingRepo,
+    requestDeleteSingleRepo,
+    requestDeleteAllDeletedRepos,
+    cancelDeleteRepo,
+    confirmDeleteRepo,
+  } = useRepoDelete({
+    selectedOrgFilter,
+    onRefresh,
+    onAuthFailure,
+    setActionError,
+  });
 
   const noDomainCount =
     repoStats?.withoutDomainCount ?? repos.filter((r) => !r.domain?.trim()).length;
@@ -68,49 +111,60 @@ export function RepositoriesPanel({
     repoStats?.withDomainCount ?? Math.max(0, totalCount - noDomainCount);
   const normalizedSearch = search.trim().toLowerCase();
 
-  const visibleRepos = repos.filter((r) => {
-    const hasDomain = Boolean(r.domain?.trim());
-    if (domainFilter === 'with_domain' && !hasDomain) return false;
-    if (domainFilter === 'no_domain' && hasDomain) return false;
-    if (normalizedSearch) {
-      const haystack =
-        `${r.id ?? ''} ${r.org ?? ''} ${r.repoName ?? ''} ${r.fullRepository ?? ''} ${r.domain ?? ''}`.toLowerCase();
-      if (!haystack.includes(normalizedSearch)) return false;
-    }
-    return true;
-  });
+  const deletedRepos = useMemo(
+    () => repos.filter((r) => isConfirmedDeleted(r.existenceStatus)),
+    [repos]
+  );
+
+  const visibleRepos = useMemo(
+    () =>
+      repos.filter((r) => {
+        const hasDomain = Boolean(r.domain?.trim());
+        if (domainFilter === 'with_domain' && !hasDomain) return false;
+        if (domainFilter === 'no_domain' && hasDomain) return false;
+        if (
+          existenceFilter !== 'all' &&
+          normalizeExistenceStatus(r.existenceStatus) !== existenceFilter
+        ) {
+          return false;
+        }
+        if (normalizedSearch) {
+          const haystack =
+            `${r.id ?? ''} ${r.org ?? ''} ${r.repoName ?? ''} ${r.fullRepository ?? ''} ${r.domain ?? ''} ${r.existenceMessage ?? ''}`.toLowerCase();
+          if (!haystack.includes(normalizedSearch)) return false;
+        }
+        return true;
+      }),
+    [repos, domainFilter, existenceFilter, normalizedSearch]
+  );
+
+  const scopeLabel = selectedOrgFilter
+    ? `Organization ${selectedOrgFilter}`
+    : 'Tất cả Organization';
 
   return (
     <div className="space-y-4">
-      {/* Contextual smart callout when repos are missing domain */}
-      {noDomainCount > 0 && !loading && (
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/75 dark:bg-amber-950/25 px-4 py-3">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 shrink-0">
-              <Sparkles className="h-3.5 w-3.5" />
-            </div>
-            <p className="text-xs text-amber-950 dark:text-amber-200">
-              Có <strong className="font-mono font-semibold tabular-nums">{noDomainCount}</strong>{' '}
-              repository chưa gắn domain CDN. Bạn có thể cấu hình tự động hàng loạt chỉ với 1 bước.
-            </p>
-          </div>
-          <button
-            type="button"
-            onClick={onOpenBatchDefaultConfig}
-            className="cursor-pointer inline-flex items-center justify-center gap-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 dark:bg-amber-600 dark:hover:bg-amber-500 px-3.5 py-1.5 text-xs font-medium text-white transition-colors whitespace-nowrap shrink-0"
-          >
-            <Zap className="h-3.5 w-3.5" />
-            Cấu hình nhanh ({noDomainCount})
-          </button>
-        </div>
+      {!loading && (
+        <MissingDomainCallout
+          noDomainCount={noDomainCount}
+          onOpenBatchDefaultConfig={onOpenBatchDefaultConfig}
+        />
       )}
 
-      {/* Pull Domain Result Summary (dismissible) */}
+      {checkSummary && (
+        <ExistenceCheckBanner
+          summary={checkSummary}
+          checking={checkingBatch}
+          stopping={stoppingCheck}
+          onStop={handleStopRepoCheck}
+          onDismiss={() => setCheckSummary(null)}
+        />
+      )}
+
       {pullSummary && (
         <PullSummaryCard pullSummary={pullSummary} onDismiss={onDismissPullSummary} />
       )}
 
-      {/* Main Full-Width Repositories Card */}
       <section className="overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0F172A]">
         <RepositoriesToolbar
           search={search}
@@ -120,24 +174,42 @@ export function RepositoriesPanel({
           onSelectedOrgFilterChange={onSelectedOrgFilterChange}
           domainFilter={domainFilter}
           onDomainFilterChange={onDomainFilterChange}
+          existenceFilter={existenceFilter}
+          onExistenceFilterChange={setExistenceFilter}
           totalCount={totalCount}
           withDomainCount={withDomainCount}
           noDomainCount={noDomainCount}
+          deletedReposCount={deletedRepos.length}
           visibleCount={visibleRepos.length}
           loading={loading}
           pullingOrg={pullingOrg}
+          checkingBatch={checkingBatch}
+          stoppingCheck={stoppingCheck}
+          checkingRepoKey={checkingRepoKey}
+          checkSummary={checkSummary}
+          onCheckBatchRepos={() =>
+            void handleCheckBatchRepos(
+              visibleRepos,
+              selectedOrgFilter,
+              `${visibleRepos.length} Repository (${scopeLabel})`
+            )
+          }
+          onStopBatchCheck={handleStopRepoCheck}
+          onDeleteAllDeletedRepos={() =>
+            requestDeleteAllDeletedRepos(deletedRepos, scopeLabel)
+          }
           onPullOrgDomains={onPullOrgDomains}
           onRefresh={onRefresh}
           onOpenForkModal={onOpenForkModal}
         />
 
-        {error && (
+        {(error || actionError) && (
           <div
             role="alert"
             className="mx-5 my-4 flex items-start gap-2 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50/75 dark:bg-red-950/35 px-3.5 py-2.5 text-xs text-red-800 dark:text-red-300"
           >
             <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-            <span>{error}</span>
+            <span>{actionError || error}</span>
           </div>
         )}
 
@@ -148,8 +220,10 @@ export function RepositoriesPanel({
           loading={loading}
           selectedOrgFilter={selectedOrgFilter}
           domainFilter={domainFilter}
-          hasSearch={Boolean(normalizedSearch)}
+          hasSearch={Boolean(normalizedSearch) || existenceFilter !== 'all'}
           pullingRepoKey={pullingRepoKey}
+          checkingBatch={checkingBatch}
+          checkingRepoKey={checkingRepoKey}
           copiedKey={copiedKey}
           onCopyText={(value) => {
             void copyText(value);
@@ -158,8 +232,17 @@ export function RepositoriesPanel({
           onOpenForkModal={onOpenForkModal}
           onOpenDefaultConfig={onOpenDefaultConfig}
           onPullSingleRepoDomain={onPullSingleRepoDomain}
+          onCheckSingleRepo={(org, repoName) => void handleCheckSingleRepo(org, repoName)}
+          onRequestDeleteRepo={requestDeleteSingleRepo}
         />
       </section>
+
+      <DeleteConfirmModal
+        target={deleteTarget}
+        deleting={deletingRepo}
+        onCancel={cancelDeleteRepo}
+        onConfirm={() => void confirmDeleteRepo()}
+      />
     </div>
   );
 }

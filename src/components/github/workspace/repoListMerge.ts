@@ -28,6 +28,9 @@ export function upsertRepositoryEntry(
       fullRepository,
       domain: item.domain ?? undefined,
       createdAt: item.createdAt,
+      existenceStatus: item.existenceStatus,
+      existenceCheckedAt: item.existenceCheckedAt,
+      existenceMessage: item.existenceMessage,
     });
     return;
   }
@@ -39,6 +42,9 @@ export function upsertRepositoryEntry(
     fullRepository: existing.fullRepository || fullRepository,
     domain: existing.domain || item.domain || undefined,
     createdAt: existing.createdAt || item.createdAt,
+    existenceStatus: existing.existenceStatus ?? item.existenceStatus,
+    existenceCheckedAt: existing.existenceCheckedAt ?? item.existenceCheckedAt,
+    existenceMessage: existing.existenceMessage ?? item.existenceMessage,
   });
 }
 

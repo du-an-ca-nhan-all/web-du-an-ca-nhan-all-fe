@@ -1,12 +1,23 @@
 import { useMemo, useState } from 'react';
+import {
+  isConfirmedDeleted,
+  type ExistenceFilter,
+} from '../existence/existenceStatus';
 import type { OrganizationsPanelProps } from './types';
+import { useOrgDelete } from './useOrgDelete';
+import { useOrgExistenceCheck } from './useOrgExistenceCheck';
 import { useOrgMemberRemove } from './useOrgMemberRemove';
 import { useOrgPullSync } from './useOrgPullSync';
 import { filterOrganizations, isAdminMember, sortOrgMembers } from './utils';
 
 type UseOrganizationsPanelParams = Pick<
   OrganizationsPanelProps,
-  'organizations' | 'repositories' | 'tokens' | 'onRefreshOrganizations' | 'onAuthFailure'
+  | 'organizations'
+  | 'repositories'
+  | 'tokens'
+  | 'onRefreshOrganizations'
+  | 'onRefreshRepositories'
+  | 'onAuthFailure'
 >;
 
 export function useOrganizationsPanel({
@@ -14,9 +25,11 @@ export function useOrganizationsPanel({
   repositories,
   tokens,
   onRefreshOrganizations,
+  onRefreshRepositories,
   onAuthFailure,
 }: UseOrganizationsPanelParams) {
   const [search, setSearch] = useState('');
+  const [existenceFilter, setExistenceFilter] = useState<ExistenceFilter>('all');
   const [actionError, setActionError] = useState<string | null>(null);
   const [inviteModalOpen, setInviteModalOpen] = useState(false);
   const [inviteInitialOrg, setInviteInitialOrg] = useState<string | null>(null);
@@ -29,6 +42,20 @@ export function useOrganizationsPanel({
 
   const memberRemove = useOrgMemberRemove({
     onRefreshOrganizations,
+    onAuthFailure,
+    setActionError,
+  });
+
+  const existenceCheck = useOrgExistenceCheck({
+    onRefreshOrganizations,
+    onRefreshRepositories,
+    onAuthFailure,
+    setActionError,
+  });
+
+  const orgDelete = useOrgDelete({
+    onRefreshOrganizations,
+    onRefreshRepositories,
     onAuthFailure,
     setActionError,
   });
@@ -55,8 +82,14 @@ export function useOrganizationsPanel({
       if (!key) continue;
       map.set(key, (map.get(key) ?? 0) + 1);
     }
+    for (const o of organizations) {
+      const key = (o.org || '').trim().toLowerCase();
+      if (key && typeof o.repoCount === 'number') {
+        map.set(key, o.repoCount);
+      }
+    }
     return map;
-  }, [repositories]);
+  }, [organizations, repositories]);
 
   const allOrgSlugs = useMemo(
     () =>
@@ -64,6 +97,20 @@ export function useOrganizationsPanel({
         .map((o) => (o.org || '').trim())
         .filter((slug) => slug.length > 0),
     [organizations]
+  );
+
+  const deletedOrgs = useMemo(
+    () =>
+      organizations
+        .filter((o) => Boolean(o.org?.trim()) && isConfirmedDeleted(o.existenceStatus))
+        .map((o) => {
+          const slug = o.org!.trim();
+          return {
+            org: slug,
+            repoCount: o.repoCount ?? repoCountByOrg.get(slug.toLowerCase()) ?? 0,
+          };
+        }),
+    [organizations, repoCountByOrg]
   );
 
   const unsyncedOrgSlugs = useMemo(
@@ -80,8 +127,8 @@ export function useOrganizationsPanel({
   );
 
   const visibleOrgs = useMemo(
-    () => filterOrganizations(organizations, search),
-    [organizations, search]
+    () => filterOrganizations(organizations, search, existenceFilter),
+    [organizations, search, existenceFilter]
   );
 
   const openInviteModal = (orgSlug: string | null) => {
@@ -96,6 +143,8 @@ export function useOrganizationsPanel({
   return {
     search,
     setSearch,
+    existenceFilter,
+    setExistenceFilter,
     actionError,
     inviteModalOpen,
     inviteInitialOrg,
@@ -105,10 +154,13 @@ export function useOrganizationsPanel({
     activeTokenUsernames,
     repoCountByOrg,
     allOrgSlugs,
+    deletedOrgs,
     unsyncedOrgSlugs,
     unsyncedCount: unsyncedOrgSlugs.length,
     visibleOrgs,
     ...pullSync,
     ...memberRemove,
+    ...existenceCheck,
+    ...orgDelete,
   };
 }

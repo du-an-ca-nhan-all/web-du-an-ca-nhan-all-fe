@@ -1,10 +1,10 @@
-import type { GitHubTokenResponse, OrganizationEntity } from '../../../api';
+import type { GitHubOrganizationResponse, GitHubTokenResponse } from '../../../api';
 import type { ToastTone } from '../../../context/ToastContext';
 
 export interface OrgAutoInviteModalProps {
   open: boolean;
   initialOrg: string | null;
-  organizations: OrganizationEntity[];
+  organizations: GitHubOrganizationResponse[];
   tokens: GitHubTokenResponse[];
   onClose: () => void;
   onInvited?: () => void;
@@ -32,7 +32,7 @@ export interface AutoInviteBatchState {
   items: BatchInviteLogItem[];
 }
 
-export interface ValidOrganizationItem extends OrganizationEntity {
+export interface ValidOrganizationItem extends GitHubOrganizationResponse {
   slug: string;
   admins: string[];
 }
@@ -43,7 +43,7 @@ export type NotifyFn = (toast: {
   description?: string;
 }) => void;
 
-export function getOrgAdminUsernames(org: OrganizationEntity): string[] {
+export function getOrgAdminUsernames(org: GitHubOrganizationResponse): string[] {
   const list = org.ownerAccountUsernames ?? [];
   return list
     .filter((m) => Boolean(m.accountUsername) && (m.role || '').trim().toLowerCase() === 'admin')

@@ -1,6 +1,17 @@
 export * from './client';
 export * from './useBackendClient';
-export * from './repositoryQueryApi';
-export * from './tokenOrgLeaveApi';
-export * from './tokenRateLimitApi';
+export {
+  fetchGitHubRepositoriesWithoutDomain,
+  fetchGitHubRepositoryDomainStats,
+  type GitHubRepoDomainStatsResponse,
+} from './repositoryQueryApi';
+export {
+  leaveGitHubTokenOrganization,
+  type GitHubOrgLeaveResponse,
+} from './tokenOrgLeaveApi';
+export {
+  fetchGitHubTokenRateLimit,
+  type GitHubRateLimitBucket,
+  type GitHubTokenRateLimitResponse,
+} from './tokenRateLimitApi';
 export * from './generated';

@@ -1,5 +1,9 @@
-import type { OrganizationAccountRole, OrganizationEntity } from '../../../api';
+import type { GitHubOrganizationResponse, OrganizationAccountRole } from '../../../api';
 import { buildGitHubOrgUrl, isAuthApiError } from '../../../utils/github';
+import {
+  normalizeExistenceStatus,
+  type ExistenceFilter,
+} from '../existence/existenceStatus';
 import type { SyncSummaryItem, SyncSummaryState } from './types';
 
 export { buildGitHubOrgUrl, isAuthApiError };
@@ -43,17 +47,24 @@ export function buildGitHubEncodedUrl(slugOrUsername: string): string {
 }
 
 export function filterOrganizations(
-  organizations: OrganizationEntity[],
-  search: string
-): OrganizationEntity[] {
+  organizations: GitHubOrganizationResponse[],
+  search: string,
+  existenceFilter: ExistenceFilter = 'all'
+): GitHubOrganizationResponse[] {
   const q = search.trim().toLowerCase();
-  if (!q) return organizations;
   return organizations.filter((item) => {
+    if (
+      existenceFilter !== 'all' &&
+      normalizeExistenceStatus(item.existenceStatus) !== existenceFilter
+    ) {
+      return false;
+    }
+    if (!q) return true;
     const membersStr = (item.ownerAccountUsernames ?? [])
       .map((m) => `${m.accountUsername ?? ''} ${m.role ?? ''}`)
       .join(' ');
     const hay =
-      `${item.org ?? ''} ${item.name ?? ''} ${item.description ?? ''} ${membersStr}`.toLowerCase();
+      `${item.org ?? ''} ${item.name ?? ''} ${item.description ?? ''} ${item.existenceMessage ?? ''} ${membersStr}`.toLowerCase();
     return hay.includes(q);
   });
 }

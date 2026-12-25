@@ -1,7 +1,7 @@
 import type {
   GitHubTokenOrgAccessCheckResponse,
   GitHubTokenResponse,
-  OrganizationEntity,
+  GitHubOrganizationResponse,
 } from '../../../api';
 import type { OrgResultsMap } from './types';
 
@@ -12,7 +12,7 @@ import type { OrgResultsMap } from './types';
  */
 export function deriveOrgResultsFromMembers(
   token: GitHubTokenResponse | null | undefined,
-  organizations: OrganizationEntity[]
+  organizations: GitHubOrganizationResponse[]
 ): OrgResultsMap {
   const username = (token?.accountUsername || '').trim().toLowerCase();
   if (!username || organizations.length === 0) return {};

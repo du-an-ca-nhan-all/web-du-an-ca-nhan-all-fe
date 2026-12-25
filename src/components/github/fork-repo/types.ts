@@ -1,4 +1,4 @@
-import type { GitHubCreateRepoResponse, OrganizationEntity } from '../../../api';
+import type { GitHubCreateRepoResponse, GitHubOrganizationResponse } from '../../../api';
 
 export const SOURCE_REPO_PRESETS = [
   'https://github.com/apache/kafka',
@@ -40,7 +40,7 @@ export interface LastCreatedRepoInfo {
 
 export interface ForkRepoModalProps {
   open: boolean;
-  organizations: OrganizationEntity[];
+  organizations: GitHubOrganizationResponse[];
   defaultOrg: string;
   orgsError: string | null;
   onClose: () => void;

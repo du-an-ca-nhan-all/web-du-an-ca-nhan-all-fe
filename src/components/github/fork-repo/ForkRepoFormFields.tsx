@@ -1,10 +1,10 @@
 import { Dices } from 'lucide-react';
-import type { OrganizationEntity } from '../../../api';
+import type { GitHubOrganizationResponse } from '../../../api';
 import { generateRandomRepoName } from '../../../utils/format';
 import { MAX_BATCH_FORK_COUNT, QUICK_COUNTS } from './types';
 
 interface ForkRepoFormFieldsProps {
-  organizations: OrganizationEntity[];
+  organizations: GitHubOrganizationResponse[];
   useCustomOrg: boolean;
   onToggleCustomOrg: () => void;
   selectedOrg: string;

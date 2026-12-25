@@ -4,5 +4,6 @@
 export * from "./data-contracts";
 export * from "./http-client";
 export * from "./Api";
+export * from "./Healthz";
 export * from "./Test";
 export * from "./V1";

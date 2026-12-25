@@ -1,5 +1,7 @@
 import { AlertCircle } from 'lucide-react';
 import { OrgAutoInviteModal } from './OrgAutoInviteModal';
+import { DeleteConfirmModal } from './existence/DeleteConfirmModal';
+import { ExistenceCheckBanner } from './existence/ExistenceCheckBanner';
 import { BatchPullProgressBanner } from './organizations/BatchPullProgressBanner';
 import { OrganizationCard } from './organizations/OrganizationCard';
 import { OrganizationsEmptyState } from './organizations/OrganizationsEmptyState';
@@ -14,12 +16,15 @@ export function OrganizationsPanel({
   tokens,
   error,
   onRefreshOrganizations,
+  onRefreshRepositories,
   onJumpToOrgRepos,
   onAuthFailure,
 }: OrganizationsPanelProps) {
   const {
     search,
     setSearch,
+    existenceFilter,
+    setExistenceFilter,
     actionError,
     inviteModalOpen,
     inviteInitialOrg,
@@ -29,6 +34,7 @@ export function OrganizationsPanel({
     activeTokenUsernames,
     repoCountByOrg,
     allOrgSlugs,
+    deletedOrgs,
     unsyncedOrgSlugs,
     unsyncedCount,
     visibleOrgs,
@@ -42,6 +48,20 @@ export function OrganizationsPanel({
     handleStopBatchPull,
     handlePullBatchOrgs,
     handlePullSingleOrg,
+    checkingAllOrgs,
+    stoppingCheck,
+    checkingOrgSlug,
+    checkSummary,
+    setCheckSummary,
+    handleStopOrgCheck,
+    handleCheckSingleOrg,
+    handleCheckBatchOrgs,
+    deleteTarget,
+    deletingOrg,
+    requestDeleteSingleOrg,
+    requestDeleteAllDeletedOrgs,
+    cancelDeleteOrg,
+    confirmDeleteOrg,
     confirmRemoveKey,
     setConfirmRemoveKey,
     removingKey,
@@ -57,6 +77,7 @@ export function OrganizationsPanel({
     repositories,
     tokens,
     onRefreshOrganizations,
+    onRefreshRepositories,
     onAuthFailure,
   });
 
@@ -74,6 +95,16 @@ export function OrganizationsPanel({
         }
       />
 
+      {checkSummary && (
+        <ExistenceCheckBanner
+          summary={checkSummary}
+          checking={checkingAllOrgs}
+          stopping={stoppingCheck}
+          onStop={handleStopOrgCheck}
+          onDismiss={() => setCheckSummary(null)}
+        />
+      )}
+
       {syncSummary && (
         <BatchPullProgressBanner
           syncSummary={syncSummary}
@@ -88,6 +119,10 @@ export function OrganizationsPanel({
         <OrganizationsToolbar
           search={search}
           onSearchChange={setSearch}
+          existenceFilter={existenceFilter}
+          onExistenceFilterChange={setExistenceFilter}
+          visibleCount={visibleOrgs.length}
+          deletedOrgsCount={deletedOrgs.length}
           activeTokens={activeTokens}
           pullTokenId={pullTokenId}
           onPullTokenChange={setPullTokenId}
@@ -95,6 +130,10 @@ export function OrganizationsPanel({
           stoppingPull={stoppingPull}
           pullingOrgSlug={pullingOrgSlug}
           syncSummary={syncSummary}
+          checkingAllOrgs={checkingAllOrgs}
+          stoppingCheck={stoppingCheck}
+          checkingOrgSlug={checkingOrgSlug}
+          checkSummary={checkSummary}
           allOrgCount={allOrgSlugs.length}
           organizationsCount={organizations.length}
           onStopBatchPull={handleStopBatchPull}
@@ -104,6 +143,14 @@ export function OrganizationsPanel({
               `Toàn bộ ${allOrgSlugs.length} Organization`
             )
           }
+          onStopBatchCheck={handleStopOrgCheck}
+          onCheckAllOrgs={() =>
+            void handleCheckBatchOrgs(
+              allOrgSlugs,
+              `Toàn bộ ${allOrgSlugs.length} Organization`
+            )
+          }
+          onDeleteAllDeletedOrgs={() => requestDeleteAllDeletedOrgs(deletedOrgs)}
           onOpenInviteModal={() => openInviteModal(null)}
           onRefreshOrganizations={onRefreshOrganizations}
         />
@@ -124,19 +171,24 @@ export function OrganizationsPanel({
           <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
             {visibleOrgs.map((orgItem) => {
               const slug = (orgItem.org || '').trim();
+              const count = orgItem.repoCount ?? repoCountByOrg.get(slug.toLowerCase()) ?? 0;
               return (
                 <OrganizationCard
                   key={slug}
                   orgItem={orgItem}
-                  repoCount={repoCountByOrg.get(slug.toLowerCase()) ?? 0}
+                  repoCount={count}
                   activeTokenUsernames={activeTokenUsernames}
                   pullingAll={pullingAll}
                   pullingOrgSlug={pullingOrgSlug}
+                  checkingAllOrgs={checkingAllOrgs}
+                  checkingOrgSlug={checkingOrgSlug}
                   confirmRemoveKey={confirmRemoveKey}
                   removingKey={removingKey}
                   isManualRemoveOpen={manualRemoveOrg === slug}
                   manualRemoveUsername={manualRemoveUsername}
                   onJumpToOrgRepos={onJumpToOrgRepos}
+                  onCheckSingleOrg={(orgSlug) => void handleCheckSingleOrg(orgSlug)}
+                  onRequestDeleteOrg={requestDeleteSingleOrg}
                   onPullSingleOrg={(orgSlug) => void handlePullSingleOrg(orgSlug)}
                   onOpenInvite={(orgSlug) => openInviteModal(orgSlug)}
                   onToggleManualRemove={toggleManualRemove}
@@ -163,6 +215,13 @@ export function OrganizationsPanel({
         onClose={closeInviteModal}
         onInvited={() => onRefreshOrganizations()}
         onAuthFailure={onAuthFailure}
+      />
+
+      <DeleteConfirmModal
+        target={deleteTarget}
+        deleting={deletingOrg}
+        onCancel={cancelDeleteOrg}
+        onConfirm={() => void confirmDeleteOrg()}
       />
     </div>
   );

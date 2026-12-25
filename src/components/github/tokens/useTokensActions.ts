@@ -5,7 +5,7 @@ import {
   useBackendClient,
   type GitHubTokenOrgAccessCheckResponse,
   type GitHubTokenResponse,
-  type OrganizationEntity,
+  type GitHubOrganizationResponse,
 } from '../../../api';
 import { useToast } from '../../../context/ToastContext';
 import { useCopyFeedback } from '../../../hooks/useCopyFeedback';
@@ -14,7 +14,7 @@ import { hasOrgAdminAccess } from '../token-access-check/utils';
 
 interface UseTokensActionsOptions {
   superTokens: GitHubTokenResponse[];
-  organizations: OrganizationEntity[];
+  organizations: GitHubOrganizationResponse[];
   onRefresh: () => void;
   onAuthFailure: (message: string) => void;
   onTokenOrgsChecked: (

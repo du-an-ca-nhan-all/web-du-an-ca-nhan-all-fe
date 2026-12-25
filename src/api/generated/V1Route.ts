@@ -18,18 +18,27 @@ import {
   CategoryUpsertRequest,
   CreateVideoRequest,
   GitHubAccessibleOrgResponse,
+  GitHubBatchDeleteOrgsRequest,
+  GitHubBatchDeleteOrgsResponse,
+  GitHubBatchDeleteReposRequest,
+  GitHubBatchDeleteReposResponse,
+  GitHubBatchRepoExistenceCheckResponse,
   GitHubCreateForkRepoRequest,
   GitHubCreateRepoRequest,
   GitHubCreateRepoResponse,
+  GitHubDeleteOrganizationResponse,
+  GitHubDeleteRepositoryResponse,
   GitHubFileContentResponse,
   GitHubImportOrganizationsRequest,
   GitHubImportOrganizationsResponse,
   GitHubInviteOrgMemberRequest,
   GitHubOrgAutoJoinResponse,
+  GitHubOrgExistenceCheckResponse,
   GitHubOrgInvitationActionRequest,
   GitHubOrgInvitationActionResponse,
   GitHubOrgInvitationResponse,
   GitHubOrgInviteMemberResponse,
+  GitHubOrgLeaveResponse,
   GitHubOrgOwnersSyncResponse,
   GitHubOrgRemoveMemberResponse,
   GitHubOrganizationResponse,
@@ -37,11 +46,14 @@ import {
   GitHubRepoCommitSummaryResponse,
   GitHubRepoDefaultConfigRequest,
   GitHubRepoDefaultConfigResponse,
+  GitHubRepoDomainStatsResponse,
+  GitHubRepoExistenceCheckResponse,
   GitHubRootDomainRequest,
   GitHubSquashCommitsResponse,
   GitHubTokenAccountStatusResponse,
   GitHubTokenCreateRequest,
   GitHubTokenOrgAccessCheckResponse,
+  GitHubTokenRateLimitResponse,
   GitHubTokenRepoAccessCheckResponse,
   GitHubTokenResponse,
   GitHubTokenUpdateRequest,
@@ -69,6 +81,8 @@ import {
   VideoSexRemoteGitlabServiceModel,
   VideoUrlDecodeModel,
   VideoUrlSaveRequest,
+  Viet69BackfillCooldownResponse,
+  Viet69BackfillStatusResponse,
   Viet69ImportCooldownResponse,
   Viet69ImportQueueResponse,
   Viet69ImportRequest,
@@ -199,6 +213,77 @@ export namespace V1 {
     export type RequestBody = never;
     export type RequestHeaders = {};
     export type ResponseBody = GitHubTokenAccountStatusResponse;
+  }
+
+  /**
+   * @description Kiểm tra organization còn tồn tại hay đã bị xoá trên GitHub bằng super token đang hoạt động. Nếu xác nhận DELETED sẽ tự động đánh dấu toàn bộ repository con là DELETED. (Yêu cầu SUPER_ADMIN).
+   * @tags github-upload
+   * @name CheckOrganizationExistence
+   * @summary Kiểm tra trạng thái tồn tại trên GitHub của một Organization
+   * @request POST:/v1/github/orgs/{org}/check-existence
+   * @secure
+   */
+  export namespace CheckOrganizationExistence {
+    export type RequestParams = {
+      /**
+       * Tên organization cần kiểm tra
+       * @example "ABaiSt3LG9ALGNJD"
+       */
+      org: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubOrgExistenceCheckResponse;
+  }
+
+  /**
+   * @description Kiểm tra độc lập từng repository thuộc organization chỉ định và trả về báo cáo tổng hợp. (Yêu cầu SUPER_ADMIN).
+   * @tags github-upload
+   * @name CheckOrgRepositoriesExistence
+   * @summary Kiểm tra trạng thái tồn tại trên GitHub cho toàn bộ Repository của một Organization
+   * @request POST:/v1/github/orgs/{org}/repos/check-existence
+   * @secure
+   */
+  export namespace CheckOrgRepositoriesExistence {
+    export type RequestParams = {
+      /**
+       * Tên organization cần kiểm tra toàn bộ repository con
+       * @example "ABaiSt3LG9ALGNJD"
+       */
+      org: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubBatchRepoExistenceCheckResponse;
+  }
+
+  /**
+   * @description Kiểm tra một repository cụ thể còn tồn tại hay đã bị xoá trên GitHub bằng super token đang hoạt động. (Yêu cầu SUPER_ADMIN).
+   * @tags github-upload
+   * @name CheckRepositoryExistence
+   * @summary Kiểm tra trạng thái tồn tại trên GitHub của một Repository
+   * @request POST:/v1/github/orgs/{org}/repos/{repo}/check-existence
+   * @secure
+   */
+  export namespace CheckRepositoryExistence {
+    export type RequestParams = {
+      /**
+       * Tên organization
+       * @example "ABaiSt3LG9ALGNJD"
+       */
+      org: string;
+      /**
+       * Tên repository
+       * @example "jjjeJ4d8fsEc5M7g"
+       */
+      repo: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubRepoExistenceCheckResponse;
   }
 
   /**
@@ -396,6 +481,87 @@ export namespace V1 {
   }
 
   /**
+   * @description Xoá hàng loạt các organization đang mang trạng thái DELETED trong hệ thống (toàn bộ hoặc theo danh sách org chỉ định), tự động xoá tất cả repository con và pending domain deploys liên quan. (Yêu cầu SUPER_ADMIN).
+   * @tags github-upload
+   * @name DeleteDeletedOrganizations
+   * @summary Xoá hàng loạt các Organization đã xác nhận DELETED (kèm toàn bộ Repository con)
+   * @request POST:/v1/github/orgs/delete-deleted
+   * @secure
+   */
+  export namespace DeleteDeletedOrganizations {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = GitHubBatchDeleteOrgsRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubBatchDeleteOrgsResponse;
+  }
+
+  /**
+   * @description Xoá hàng loạt các repository đang mang trạng thái DELETED trong hệ thống (theo danh sách ID, theo org, hoặc toàn bộ), giữ nguyên organization cha. (Yêu cầu SUPER_ADMIN).
+   * @tags github-upload
+   * @name DeleteDeletedRepositories
+   * @summary Xoá hàng loạt các Repository đã xác nhận DELETED
+   * @request POST:/v1/github/repositories/delete-deleted
+   * @secure
+   */
+  export namespace DeleteDeletedRepositories {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = GitHubBatchDeleteReposRequest;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubBatchDeleteReposResponse;
+  }
+
+  /**
+   * @description Xoá nguyên tử organization, toàn bộ repository thuộc organization đó và các bản ghi pending domain deploy liên quan trong hệ thống nội bộ (không xoá trên GitHub). (Yêu cầu SUPER_ADMIN).
+   * @tags github-upload
+   * @name DeleteOrganization
+   * @summary Xoá một Organization cùng toàn bộ Repository con khỏi hệ thống
+   * @request DELETE:/v1/github/orgs/{org}
+   * @secure
+   */
+  export namespace DeleteOrganization {
+    export type RequestParams = {
+      /**
+       * Tên organization cần xoá
+       * @example "ABaiSt3LG9ALGNJD"
+       */
+      org: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubDeleteOrganizationResponse;
+  }
+
+  /**
+   * @description Xoá duy nhất repository chỉ định và các bản ghi pending domain deploy liên quan trong hệ thống nội bộ, giữ nguyên organization cha và các repository khác. (Yêu cầu SUPER_ADMIN).
+   * @tags github-upload
+   * @name DeleteRepository
+   * @summary Xoá một Repository riêng lẻ khỏi hệ thống
+   * @request DELETE:/v1/github/orgs/{org}/repos/{repo}
+   * @secure
+   */
+  export namespace DeleteRepository {
+    export type RequestParams = {
+      /**
+       * Tên organization cha
+       * @example "ABaiSt3LG9ALGNJD"
+       */
+      org: string;
+      /**
+       * Tên repository cần xoá
+       * @example "jjjeJ4d8fsEc5M7g"
+       */
+      repo: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubDeleteRepositoryResponse;
+  }
+
+  /**
    * @description Xoá một root domain khỏi bảng github_upload.root_domains.
    * @tags github-upload
    * @name DeleteRootDomain
@@ -437,10 +603,10 @@ export namespace V1 {
   }
 
   /**
-   * @description Tải video từ Viet69 (truyền 'video' hoặc 'googleVideoUrl'), hỗ trợ chọn chất lượng qua 'itag', tải song song N luồng qua 'threads' (mặc định 3) và HTTP Range.
+   * @description Tải video từ Viet69 (truyền 'video', 'googleVideoUrl' hoặc 'hlsVideoUrl'). Tự động ưu tiên Google Blogger và fallback sang HLS m3u8 (tải song song segment và đóng gói MP4) hoặc Direct, hỗ trợ 'itag', 'threads' và HTTP Range.
    * @tags viet69
    * @name DownloadVideo
-   * @summary Tải video trực tiếp (streaming song song nhiều luồng)
+   * @summary Tải video trực tiếp dạng MP4 (hỗ trợ Google Blogger, HLS m3u8 và Direct)
    * @request GET:/v1/viet69/download
    */
   export namespace DownloadVideo {
@@ -457,7 +623,12 @@ export namespace V1 {
        */
       googleVideoUrl?: string;
       /**
-       * Mã itag chất lượng mong muốn (mặc định chọn chất lượng cao nhất)
+       * Đường dẫn HLS .m3u8 trực tiếp (tùy chọn thay cho 'video')
+       * @example "https://cdn2.cd-vs.com/videos/2026/08/10/example/file.m3u8"
+       */
+      hlsVideoUrl?: string;
+      /**
+       * Mã itag chất lượng mong muốn khi tải từ Google (mặc định chọn chất lượng cao nhất)
        * @format int32
        * @example 22
        */
@@ -729,6 +900,54 @@ export namespace V1 {
   }
 
   /**
+   * @description Trả về danh sách phân trang các video bị lỗi gần đây sắp xếp theo retryAfter tăng dần, kèm số lần thất bại liên tiếp, phân loại lỗi và thông báo lỗi gần nhất.
+   * @tags X-video manage
+   * @name GetBackfillCooldowns
+   * @summary Xem danh sách video đang trong thời gian chờ thử lại của job backfill
+   * @request GET:/v1/api/viet69/backfill/cooldowns
+   */
+  export namespace GetBackfillCooldowns {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /**
+       * Số lượng phần tử tối đa trả về (1..200, mặc định 50)
+       * @format int32
+       * @min 1
+       * @max 200
+       * @default 50
+       * @example 50
+       */
+      limit?: number;
+      /**
+       * Vị trí bắt đầu (mặc định 0)
+       * @format int32
+       * @min 0
+       * @default 0
+       * @example 0
+       */
+      offset?: number;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = Viet69BackfillCooldownResponse;
+  }
+
+  /**
+   * @description Trả về cấu hình bật/tắt, backend lưu cooldown, số lượng video còn thiếu HUB_SERVER_M3U8_CUSTOM_DOMAIN theo 3 nhóm nguồn (GOOGLE, chỉ HUB_SERVER, chỉ danh mục), số lượng đang cooldown, mốc thử lại sớm nhất, kết quả lượt chạy gần nhất và bộ đếm tích lũy.
+   * @tags X-video manage
+   * @name GetBackfillStatus
+   * @summary Xem trạng thái tổng quan job bổ sung HUB_SERVER_M3U8_CUSTOM_DOMAIN
+   * @request GET:/v1/api/viet69/backfill/status
+   */
+  export namespace GetBackfillStatus {
+    export type RequestParams = {};
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = Viet69BackfillStatusResponse;
+  }
+
+  /**
    * @description Trả về tổng số commit hiện có và latest commit SHA trên branch cấu hình của từng repository (hoặc 1 repository cụ thể nếu truyền param).
    * @tags github-upload
    * @name GetCommitsSummary
@@ -897,6 +1116,48 @@ export namespace V1 {
   }
 
   /**
+   * @description Truy vấn trực tiếp trong PostgreSQL các repository có domain NULL hoặc rỗng (tùy chọn lọc theo org), sắp xếp mới nhất trước để tránh tải toàn bộ danh sách hàng chục nghìn repo.
+   * @tags github-upload
+   * @name GetRepositoriesWithoutDomain
+   * @summary Lấy danh sách repository chưa cấu hình domain CDN
+   * @request GET:/v1/github/repositories/without-domain
+   */
+  export namespace GetRepositoriesWithoutDomain {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /**
+       * Tên organization cần lọc (bỏ trống để lấy trên tất cả organization)
+       * @example "ABaiSt3LG9ALGNJD"
+       */
+      org?: string;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = RepositoryEntity[];
+  }
+
+  /**
+   * @description Trả về tổng số repository, số đã cấu hình và số chưa cấu hình domain CDN bằng truy vấn SQL COUNT nhẹ (tùy chọn lọc theo org).
+   * @tags github-upload
+   * @name GetRepositoryDomainStats
+   * @summary Thống kê số lượng repository theo trạng thái cấu hình domain CDN
+   * @request GET:/v1/github/repositories/stats
+   */
+  export namespace GetRepositoryDomainStats {
+    export type RequestParams = {};
+    export type RequestQuery = {
+      /**
+       * Tên organization cần thống kê (bỏ trống để thống kê toàn bộ organization)
+       * @example "ABaiSt3LG9ALGNJD"
+       */
+      org?: string;
+    };
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubRepoDomainStatsResponse;
+  }
+
+  /**
    * @description Truyền query param serviceCode (ví dụ: VIDEOS_MANAGE) để lấy danh sách role của riêng service đó, hoặc bỏ trống để lấy toàn bộ.
    * @tags account
    * @name GetServiceRolesCatalog
@@ -974,7 +1235,26 @@ export namespace V1 {
   }
 
   /**
-   * @description Truyền vào URL hoặc slug video Viet69 để lấy title, mô tả, ảnh thumbnail, danh sách tag (URL và tên hiển thị), đường dẫn Google Blogger và danh sách luồng tải trực tiếp.
+   * @description Gọi GitHub API GET /rate_limit (không trừ quota) để lấy số lượt gọi còn lại, đã dùng, giới hạn tối đa và thời điểm reset của core (theo giờ), graphql (theo giờ), search và code_search (theo phút). Yêu cầu quyền SUPER_ADMIN.
+   * @tags github-upload
+   * @name GetTokenRateLimit
+   * @summary Kiểm tra số lượt gọi GitHub API còn lại (rate limit) của token
+   * @request GET:/v1/github/tokens/{id}/rate-limit
+   * @secure
+   */
+  export namespace GetTokenRateLimit {
+    export type RequestParams = {
+      /** ID ngẫu nhiên (UUID) của token cần kiểm tra hạn mức gọi */
+      id: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubTokenRateLimitResponse;
+  }
+
+  /**
+   * @description Truyền vào URL hoặc slug video Viet69 để lấy title, mô tả, ảnh thumbnail, danh sách tag và tất cả nguồn phát (Google Blogger, HLS m3u8, Direct) cùng danh sách luồng tải.
    * @tags viet69
    * @name GetVideoInfo
    * @summary Lấy thông tin chi tiết video
@@ -1020,7 +1300,7 @@ export namespace V1 {
   }
 
   /**
-   * @description Kiểm tra tồn tại theo slug. Nếu chưa tồn tại, tải chất lượng cao nhất (song song N luồng), tách thành các file nhỏ HLS fMP4 (init.mp4 + seg_XXXX.m4s + index.m3u8) thuần Java không cần ffmpeg, upload toàn bộ cùng thumbnail vào 1 GitHub repository ngẫu nhiên theo đường dẫn slug trong 1 commit duy nhất và lưu vào hệ thống với type HUB_SERVER_M3U8_CUSTOM_DOMAIN và GOOGLE. Nếu video đã tồn tại nhưng chưa có type HUB_SERVER_M3U8_CUSTOM_DOMAIN, sẽ ưu tiên tải từ URL type GOOGLE (fallback sang HUB_SERVER tải m3u8 đóng gói lại thành MP4 nếu tải GOOGLE lỗi hoặc không có GOOGLE) để tách HLS fMP4, upload GitHub, bổ sung type HUB_SERVER_M3U8_CUSTOM_DOMAIN và chỉ tải/cập nhật image_url nếu video chưa có image_url.
+   * @description Kiểm tra tồn tại theo slug. Nếu chưa tồn tại, tải chất lượng cao nhất (song song N luồng), tách thành các file nhỏ HLS fMP4 (init.mp4 + seg_XXXX.m4s + index.m3u8) thuần Java không cần ffmpeg, upload toàn bộ cùng thumbnail vào 1 GitHub repository ngẫu nhiên theo đường dẫn slug trong 1 commit duy nhất và lưu vào hệ thống với type HUB_SERVER_M3U8_CUSTOM_DOMAIN và GOOGLE. Nếu video đã tồn tại nhưng chưa có type HUB_SERVER_M3U8_CUSTOM_DOMAIN, sẽ ưu tiên tải từ URL type GOOGLE; nếu GOOGLE chết sẽ truy cập lại Viet69 để lấy endpoint mới (cập nhật GOOGLE nếu tìm được link GOOGLE mới), tiếp tục fallback sang HUB_SERVER tải m3u8 đóng gói lại thành MP4 nếu Viet69 không khả dụng; nếu video chỉ có HUB_SERVER sẽ tải từ HUB_SERVER rồi fallback Viet69, còn nếu thiếu cả GOOGLE lẫn HUB_SERVER sẽ thử truy xuất trực tiếp từ Viet69 theo slug; nếu link GOOGLE gốc đã chết và không tìm được link GOOGLE mới (kể cả khi đã import thành công qua Viet69 HLS/DIRECT, HUB_SERVER, hoặc thất bại toàn bộ nguồn) sẽ tự động xoá bản ghi GOOGLE chết đó. Khi tải thành công sẽ tách HLS fMP4, upload GitHub, bổ sung type HUB_SERVER_M3U8_CUSTOM_DOMAIN và chỉ tải/cập nhật image_url nếu video chưa có image_url.
    * @tags X-video manage
    * @name ImportFromViet69
    * @summary Import video từ slug Viet69 sang HLS fMP4 (.m3u8) trên GitHub & lưu hệ thống
@@ -1094,6 +1374,27 @@ export namespace V1 {
     export type RequestBody = GitHubInviteOrgMemberRequest;
     export type RequestHeaders = {};
     export type ResponseBody = GitHubOrgInviteMemberResponse;
+  }
+
+  /**
+   * @description Ưu tiên tìm token admin active khác của organization (trong owner_account_usernames) để xoá thành viên/huỷ lời mời qua DELETE /orgs/{org}/memberships/{username}; nếu không có token admin khác và chính token đích đang là admin của org thì tự rời bằng chính token đó. Tự động đồng bộ lại danh sách thành viên của org sau khi hoàn tất. Yêu cầu quyền SUPER_ADMIN.
+   * @tags github-upload
+   * @name LeaveOrganization
+   * @summary Rời khỏi một GitHub Organization cho token đích
+   * @request POST:/v1/github/tokens/{id}/organizations/{org}/leave
+   * @secure
+   */
+  export namespace LeaveOrganization {
+    export type RequestParams = {
+      /** ID ngẫu nhiên (UUID) của token đích cần rời khỏi organization */
+      id: string;
+      /** Tên (slug/login) của GitHub organization */
+      org: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = GitHubOrgLeaveResponse;
   }
 
   /**

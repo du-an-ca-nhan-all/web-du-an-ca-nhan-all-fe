@@ -13,12 +13,16 @@ interface RepositoriesTableProps {
   domainFilter: DomainFilter;
   hasSearch: boolean;
   pullingRepoKey: string | null;
+  checkingBatch: boolean;
+  checkingRepoKey: string | null;
   copiedKey: string | null;
   onCopyText: (value: string) => void;
   onShowAllDomains: () => void;
   onOpenForkModal: () => void;
   onOpenDefaultConfig: (target: DefaultConfigTarget) => void;
   onPullSingleRepoDomain: (org: string, repoName: string) => void;
+  onCheckSingleRepo: (org: string, repoName: string) => void;
+  onRequestDeleteRepo: (repo: RepositoryEntity) => void;
 }
 
 export function RepositoriesTable({
@@ -30,22 +34,28 @@ export function RepositoriesTable({
   domainFilter,
   hasSearch,
   pullingRepoKey,
+  checkingBatch,
+  checkingRepoKey,
   copiedKey,
   onCopyText,
   onShowAllDomains,
   onOpenForkModal,
   onOpenDefaultConfig,
   onPullSingleRepoDomain,
+  onCheckSingleRepo,
+  onRequestDeleteRepo,
 }: RepositoriesTableProps) {
   const hasAnyRepoInScope = totalCount > 0 || repos.length > 0;
   const isAllConfiguredEmpty =
     hasAnyRepoInScope && domainFilter === 'no_domain' && !hasSearch;
+
   return (
     <div className="overflow-x-auto">
       <table className="w-full text-left border-collapse">
         <thead>
           <tr className="border-b border-slate-200 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/50 text-[11px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
             <th className="py-3 pl-5 pr-4 whitespace-nowrap">Repository</th>
+            <th className="py-3 px-4 whitespace-nowrap">Trạng thái GitHub</th>
             <th className="py-3 px-4 whitespace-nowrap">Domain CDN</th>
             <th className="py-3 px-4 whitespace-nowrap">Ngày tạo</th>
             <th className="py-3 pl-4 pr-5 text-right whitespace-nowrap">Thao tác</th>
@@ -60,19 +70,22 @@ export function RepositoriesTable({
                   <div className="mt-1.5 h-3 w-28 rounded bg-slate-200/60 dark:bg-slate-800/60 animate-pulse" />
                 </td>
                 <td className="py-3.5 px-4">
+                  <div className="h-5 w-24 rounded-full bg-slate-200/80 dark:bg-slate-800 animate-pulse" />
+                </td>
+                <td className="py-3.5 px-4">
                   <div className="h-4 w-52 rounded bg-slate-200/80 dark:bg-slate-800 animate-pulse" />
                 </td>
                 <td className="py-3.5 px-4">
                   <div className="h-4 w-20 rounded bg-slate-200/80 dark:bg-slate-800 animate-pulse" />
                 </td>
                 <td className="py-3.5 pl-4 pr-5">
-                  <div className="ml-auto h-7 w-28 rounded bg-slate-200/80 dark:bg-slate-800 animate-pulse" />
+                  <div className="ml-auto h-7 w-32 rounded bg-slate-200/80 dark:bg-slate-800 animate-pulse" />
                 </td>
               </tr>
             ))
           ) : visibleRepos.length === 0 ? (
             <tr>
-              <td colSpan={4} className="px-6 py-14 text-center">
+              <td colSpan={5} className="px-6 py-14 text-center">
                 <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-400">
                   <GitFork className="h-5 w-5" />
                 </div>
@@ -119,10 +132,14 @@ export function RepositoriesTable({
                   repo={repo}
                   selectedOrgFilter={selectedOrgFilter}
                   pullingRepoKey={pullingRepoKey}
+                  checkingBatch={checkingBatch}
+                  checkingRepoKey={checkingRepoKey}
                   copiedKey={copiedKey}
                   onCopyText={onCopyText}
                   onOpenDefaultConfig={onOpenDefaultConfig}
                   onPullSingleRepoDomain={onPullSingleRepoDomain}
+                  onCheckSingleRepo={onCheckSingleRepo}
+                  onRequestDeleteRepo={onRequestDeleteRepo}
                 />
               );
             })

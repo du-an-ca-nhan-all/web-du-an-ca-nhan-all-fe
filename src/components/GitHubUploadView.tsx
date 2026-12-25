@@ -134,6 +134,7 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
             void loadRootDomains();
             void loadRepos(selectedOrgFilter);
           }}
+          onAuthFailure={onAuthFailure}
           onOpenForkModal={() => setForkModalOpen(true)}
           onOpenDefaultConfig={(target) => setDefaultConfigTarget(target)}
           onOpenBatchDefaultConfig={() => setBatchDefaultConfigOpen(true)}
@@ -149,6 +150,7 @@ export function GitHubUploadView({ onAuthFailure }: GitHubUploadViewProps) {
           tokens={tokens}
           error={orgsError}
           onRefreshOrganizations={() => void loadOrganizations()}
+          onRefreshRepositories={() => void loadRepos(selectedOrgFilter)}
           onJumpToOrgRepos={jumpToOrgRepos}
           onAuthFailure={onAuthFailure}
         />

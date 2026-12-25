@@ -1,16 +1,12 @@
 import type { FormEvent } from 'react';
-import {
-  Building2,
-  CloudDownload,
-  ExternalLink,
-  GitFork,
-  Loader2,
-  Shield,
-  UserMinus,
-  UserPlus,
-} from 'lucide-react';
-import type { OrganizationEntity } from '../../../api';
+import { Building2, ExternalLink, GitFork, Shield } from 'lucide-react';
+import type { GitHubOrganizationResponse } from '../../../api';
 import { formatShortDate } from '../../../utils/format';
+import {
+  ExistenceStatusBadge,
+  isConfirmedDeleted,
+} from '../existence/existenceStatus';
+import { OrganizationCardActions } from './OrganizationCardActions';
 import { OrgManualRemoveForm } from './OrgManualRemoveForm';
 import { OrgMemberList } from './OrgMemberList';
 import {
@@ -21,16 +17,20 @@ import {
 } from './utils';
 
 interface OrganizationCardProps {
-  orgItem: OrganizationEntity;
+  orgItem: GitHubOrganizationResponse;
   repoCount: number;
   activeTokenUsernames: Set<string>;
   pullingAll: boolean;
   pullingOrgSlug: string | null;
+  checkingAllOrgs: boolean;
+  checkingOrgSlug: string | null;
   confirmRemoveKey: string | null;
   removingKey: string | null;
   isManualRemoveOpen: boolean;
   manualRemoveUsername: string;
   onJumpToOrgRepos: (org: string) => void;
+  onCheckSingleOrg: (orgSlug: string) => void;
+  onRequestDeleteOrg: (orgItem: GitHubOrganizationResponse, repoCount: number) => void;
   onPullSingleOrg: (orgSlug: string) => void;
   onOpenInvite: (orgSlug: string) => void;
   onToggleManualRemove: (orgSlug: string) => void;
@@ -48,11 +48,15 @@ export function OrganizationCard({
   activeTokenUsernames,
   pullingAll,
   pullingOrgSlug,
+  checkingAllOrgs,
+  checkingOrgSlug,
   confirmRemoveKey,
   removingKey,
   isManualRemoveOpen,
   manualRemoveUsername,
   onJumpToOrgRepos,
+  onCheckSingleOrg,
+  onRequestDeleteOrg,
   onPullSingleOrg,
   onOpenInvite,
   onToggleManualRemove,
@@ -67,12 +71,18 @@ export function OrganizationCard({
   const members = sortOrgMembers(orgItem.ownerAccountUsernames);
   const admins = members.filter(isAdminMember);
   const regularMembers = members.filter((m) => !isAdminMember(m));
-  const isPullingThis = pullingOrgSlug === slug;
+  const isDeleted = isConfirmedDeleted(orgItem.existenceStatus);
   const isManualRemoving =
     isManualRemoveOpen && removingKey === buildMemberKey(slug, manualRemoveUsername);
 
   return (
-    <div className="p-5 hover:bg-slate-50/50 dark:hover:bg-slate-800/25 transition-colors space-y-3.5">
+    <div
+      className={`p-5 transition-colors space-y-3.5 ${
+        isDeleted
+          ? 'bg-red-50/40 dark:bg-red-950/15 hover:bg-red-50/70 dark:hover:bg-red-950/25'
+          : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/25'
+      }`}
+    >
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -92,6 +102,12 @@ export function OrganizationCard({
                 ({orgItem.name})
               </span>
             )}
+
+            <ExistenceStatusBadge
+              status={orgItem.existenceStatus}
+              checkedAt={orgItem.existenceCheckedAt}
+              message={orgItem.existenceMessage}
+            />
 
             <button
               type="button"
@@ -123,47 +139,35 @@ export function OrganizationCard({
                 Liên kết: {formatShortDate(orgItem.createdAt)}
               </span>
             )}
+            {orgItem.existenceCheckedAt && (
+              <span className="font-mono tabular-nums text-slate-400 dark:text-slate-500">
+                Kiểm tra: {formatShortDate(orgItem.existenceCheckedAt)}
+              </span>
+            )}
+            {orgItem.existenceMessage && (
+              <span className="text-slate-500 dark:text-slate-400 truncate max-w-md">
+                {orgItem.existenceMessage}
+              </span>
+            )}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-          <button
-            type="button"
-            disabled={pullingAll || Boolean(pullingOrgSlug)}
-            onClick={() => onPullSingleOrg(slug)}
-            className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50 transition-colors whitespace-nowrap"
-          >
-            {isPullingThis ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-blue-600" />
-            ) : (
-              <CloudDownload className="h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400" />
-            )}
-            Pull thành viên
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onOpenInvite(slug)}
-            className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors whitespace-nowrap"
-          >
-            <UserPlus className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            Mời
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onToggleManualRemove(slug)}
-            className={`cursor-pointer inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors whitespace-nowrap ${
-              isManualRemoveOpen
-                ? 'border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/40 text-red-700 dark:text-red-300'
-                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-[#090D16] text-slate-700 dark:text-slate-300 hover:border-red-200 hover:bg-red-50 hover:text-red-700 dark:hover:border-red-900/60 dark:hover:bg-red-950/35 dark:hover:text-red-400'
-            }`}
-            title="Xoá thành viên hoặc hủy lời mời đang chờ theo GitHub username"
-          >
-            <UserMinus className="h-3.5 w-3.5" />
-            Xoá / Hủy mời
-          </button>
-        </div>
+        <OrganizationCardActions
+          orgItem={orgItem}
+          slug={slug}
+          repoCount={repoCount}
+          isDeleted={isDeleted}
+          pullingAll={pullingAll}
+          pullingOrgSlug={pullingOrgSlug}
+          checkingAllOrgs={checkingAllOrgs}
+          checkingOrgSlug={checkingOrgSlug}
+          isManualRemoveOpen={isManualRemoveOpen}
+          onCheckSingleOrg={onCheckSingleOrg}
+          onRequestDeleteOrg={onRequestDeleteOrg}
+          onPullSingleOrg={onPullSingleOrg}
+          onOpenInvite={onOpenInvite}
+          onToggleManualRemove={onToggleManualRemove}
+        />
       </div>
 
       {isManualRemoveOpen && (

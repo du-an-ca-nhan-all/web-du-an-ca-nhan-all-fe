@@ -1,6 +1,6 @@
 import type {
   GitHubTokenResponse,
-  OrganizationEntity,
+  GitHubOrganizationResponse,
   RepositoryEntity,
 } from '../../../api';
 import { AddTokenModal } from '../AddTokenModal';
@@ -14,7 +14,7 @@ import {
 
 interface TokensModalsProps {
   tokens: GitHubTokenResponse[];
-  organizations: OrganizationEntity[];
+  organizations: GitHubOrganizationResponse[];
   repositories: RepositoryEntity[];
   addModalOpen: boolean;
   importTargetToken: GitHubTokenResponse | null;

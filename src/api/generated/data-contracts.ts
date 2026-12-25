@@ -134,28 +134,118 @@ export interface AutoJoinOrganizationParams {
   org: string;
 }
 
-export interface CategoriesAllParams {
-  /** @default "en" */
-  lang?: string;
-}
-
-export interface CategoriesDto {
-  id?: string;
-  name?: string;
-  urlImage?: string;
-}
-
-export interface CategoriesParams {
-  categories: string;
-  /** @default "en" */
-  lang?: string;
+/** Số lượng video thiếu HUB_SERVER_M3U8_CUSTOM_DOMAIN phân tách theo 3 nhóm nguồn không giao nhau */
+export interface BackfillBacklogSnapshot {
   /**
-   * @format int32
-   * @default 1
+   * Số video còn thiếu chỉ có bản ghi danh mục (không có GOOGLE lẫn HUB_SERVER)
+   * @format int64
    */
-  page?: number;
-  /** @default "relevance" */
-  sort?: string;
+  catalogOnly?: number;
+  /**
+   * Số video còn thiếu chỉ có nguồn HUB_SERVER (không có GOOGLE)
+   * @format int64
+   */
+  hubServerOnly?: number;
+  /**
+   * Tổng số video còn thiếu HUB_SERVER_M3U8_CUSTOM_DOMAIN
+   * @format int64
+   */
+  totalMissing?: number;
+  /**
+   * Số video còn thiếu đang có nguồn GOOGLE
+   * @format int64
+   */
+  withGoogle?: number;
+}
+
+/** Cấu hình đang áp dụng cho backfill-job */
+export interface BackfillConfigSnapshot {
+  /** @format int32 */
+  batchSize?: number;
+  /** @format int64 */
+  exhaustedCooldownMinutes?: number;
+  /** @format int64 */
+  failureCooldownMinutes?: number;
+  fixedDelay?: string;
+  initialDelay?: string;
+  /** @format int64 */
+  maxFailureCooldownMinutes?: number;
+  /** @format int32 */
+  maxScanPages?: number;
+  /** @format int32 */
+  scanPageSize?: number;
+  /** @format int32 */
+  threads?: number;
+}
+
+/** Thông tin chi tiết cooldown của một video trong backfill-job */
+export interface BackfillCooldownItem {
+  /** Phân loại lỗi (TRANSIENT hoặc EXHAUSTED) */
+  category?: BackfillCooldownItemCategoryEnum;
+  /**
+   * Số lần thất bại liên tiếp
+   * @format int32
+   * @example 2
+   */
+  failureCount?: number;
+  /** Thông báo lỗi gần nhất */
+  lastError?: string;
+  /**
+   * Số giây còn lại trước khi hết hạn chờ
+   * @format int64
+   * @example 1800
+   */
+  remainingSeconds?: number;
+  /**
+   * Thời điểm hết hạn chờ thử lại (UTC)
+   * @format date-time
+   */
+  retryAfter?: string;
+  /** ID/Slug video */
+  videoId?: string;
+}
+
+/** Phân loại lỗi (TRANSIENT hoặc EXHAUSTED) */
+export enum BackfillCooldownItemCategoryEnum {
+  TRANSIENT = "TRANSIENT",
+  EXHAUSTED = "EXHAUSTED",
+}
+
+export interface BackfillRunSummary {
+  /** @format int32 */
+  failed?: number;
+  idleReason?: BackfillRunSummaryIdleReasonEnum;
+  /** @format int32 */
+  imported?: number;
+  /** @format int32 */
+  processed?: number;
+  /** @format int32 */
+  skipped?: number;
+}
+
+export enum BackfillRunSummaryIdleReasonEnum {
+  NONE = "NONE",
+  ALL_BACKFILLED = "ALL_BACKFILLED",
+  ALL_CANDIDATES_IN_COOLDOWN = "ALL_CANDIDATES_IN_COOLDOWN",
+}
+
+export interface BackfillRuntimeSnapshot {
+  currentVideoId?: string;
+  /** @format int64 */
+  lastDurationMs?: number;
+  lastError?: string;
+  /** @format date-time */
+  lastRunAt?: string;
+  lastSummary?: BackfillRunSummary;
+  running?: boolean;
+  /** @format int64 */
+  totalFailed?: number;
+  /** @format int64 */
+  totalImported?: number;
+  /** @format int64 */
+  totalProcessed?: number;
+  /** @format int64 */
+  totalSkipped?: number;
 }
 
 export interface CategoryServiceModel {
@@ -182,6 +272,35 @@ export interface CheckAccountStatusParams {
   id: string;
 }
 
+export interface CheckOrgRepositoriesExistenceParams {
+  /**
+   * Tên organization cần kiểm tra toàn bộ repository con
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org: string;
+}
+
+export interface CheckOrganizationExistenceParams {
+  /**
+   * Tên organization cần kiểm tra
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org: string;
+}
+
+export interface CheckRepositoryExistenceParams {
+  /**
+   * Tên organization
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org: string;
+  /**
+   * Tên repository
+   * @example "jjjeJ4d8fsEc5M7g"
+   */
+  repo: string;
+}
+
 export interface CheckTokenOrgAccessParams {
   /** ID ngẫu nhiên (UUID) của token cần kiểm tra */
   id: string;
@@ -196,16 +315,6 @@ export interface CheckTokenRepoAccessParams {
   org: string;
   /** Tên repository cần kiểm tra */
   repo: string;
-}
-
-export interface CommentDto {
-  comment?: string;
-  /** @format int32 */
-  createDate?: number;
-  /** @format int32 */
-  like?: number;
-  nameUser?: string;
-  thumbUrlUser?: string;
 }
 
 export interface ConfigureDefaultRepoParams {
@@ -302,9 +411,30 @@ export interface CreateVideoRequest {
   name?: string;
 }
 
+export interface DeleteOrganizationParams {
+  /**
+   * Tên organization cần xoá
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org: string;
+}
+
 export interface DeleteParams {
   videoId: string;
   videoType: string;
+}
+
+export interface DeleteRepositoryParams {
+  /**
+   * Tên organization cha
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org: string;
+  /**
+   * Tên repository cần xoá
+   * @example "jjjeJ4d8fsEc5M7g"
+   */
+  repo: string;
 }
 
 export interface DeleteRootDomainParams {
@@ -333,7 +463,12 @@ export interface DownloadVideoParams {
    */
   googleVideoUrl?: string;
   /**
-   * Mã itag chất lượng mong muốn (mặc định chọn chất lượng cao nhất)
+   * Đường dẫn HLS .m3u8 trực tiếp (tùy chọn thay cho 'video')
+   * @example "https://cdn2.cd-vs.com/videos/2026/08/10/example/file.m3u8"
+   */
+  hlsVideoUrl?: string;
+  /**
+   * Mã itag chất lượng mong muốn khi tải từ Google (mặc định chọn chất lượng cao nhất)
    * @format int32
    * @example 22
    */
@@ -431,6 +566,26 @@ export interface GetAllTokensParams {
   superTokenOnly?: boolean;
 }
 
+export interface GetBackfillCooldownsParams {
+  /**
+   * Số lượng phần tử tối đa trả về (1..200, mặc định 50)
+   * @format int32
+   * @min 1
+   * @max 200
+   * @default 50
+   * @example 50
+   */
+  limit?: number;
+  /**
+   * Vị trí bắt đầu (mặc định 0)
+   * @format int32
+   * @min 0
+   * @default 0
+   * @example 0
+   */
+  offset?: number;
+}
+
 export interface GetCommitsSummaryParams {
   /**
    * Repository cụ thể cần kiểm tra (owner/repo). Nếu bỏ trống sẽ kiểm tra toàn bộ danh sách repositories đã cấu hình.
@@ -490,6 +645,22 @@ export interface GetRepositoriesByOrgParams {
   org: string;
 }
 
+export interface GetRepositoriesWithoutDomainParams {
+  /**
+   * Tên organization cần lọc (bỏ trống để lấy trên tất cả organization)
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org?: string;
+}
+
+export interface GetRepositoryDomainStatsParams {
+  /**
+   * Tên organization cần thống kê (bỏ trống để thống kê toàn bộ organization)
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org?: string;
+}
+
 export interface GetServiceRolesCatalogParams {
   /**
    * Mã dịch vụ (bỏ trống để lấy tất cả)
@@ -509,6 +680,11 @@ export interface GetSlugStatusParams {
 
 export interface GetTokenParams {
   /** ID ngẫu nhiên (UUID) của token */
+  id: string;
+}
+
+export interface GetTokenRateLimitParams {
+  /** ID ngẫu nhiên (UUID) của token cần kiểm tra hạn mức gọi */
   id: string;
 }
 
@@ -558,6 +734,114 @@ export interface GitHubAccessibleOrgResponse {
    * @example "my-org"
    */
   org?: string;
+}
+
+export interface GitHubBatchDeleteFailureItem {
+  /** Lý do không xoá được */
+  reason?: string;
+  /**
+   * Định danh mục không thể xoá (tên org, ID hoặc org/repo)
+   * @example "active-org"
+   */
+  target?: string;
+}
+
+export interface GitHubBatchDeleteOrgsRequest {
+  /** Danh sách tên organization cần xoá (chỉ xoá mục đang ở trạng thái DELETED). Để trống để xoá tất cả organization đang ở trạng thái DELETED. */
+  orgs?: string[];
+}
+
+export interface GitHubBatchDeleteOrgsResponse {
+  /** Danh sách tên organization đã xoá thành công */
+  deletedOrgs?: string[];
+  /**
+   * Số organization đã xoá thành công
+   * @format int32
+   */
+  deletedOrgsCount?: number;
+  /**
+   * Tổng số bản ghi pending domain deploy đã được dọn dẹp
+   * @format int64
+   */
+  deletedPendingDeploysCount?: number;
+  /**
+   * Tổng số repository con đã bị xoá theo các organization
+   * @format int64
+   */
+  deletedReposCount?: number;
+  /** Danh sách các mục bị bỏ qua hoặc lỗi */
+  failedItems?: GitHubBatchDeleteFailureItem[];
+  /**
+   * Tổng số organization trong phạm vi yêu cầu xoá
+   * @format int32
+   */
+  requestedCount?: number;
+}
+
+export interface GitHubBatchDeleteReposRequest {
+  /**
+   * Lọc theo organization khi xoá toàn bộ repository DELETED (tùy chọn)
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org?: string;
+  /** Danh sách ID repository cần xoá (chỉ xoá mục đang ở trạng thái DELETED). Để trống để xoá toàn bộ repository DELETED theo phạm vi org. */
+  repositoryIds?: number[];
+}
+
+export interface GitHubBatchDeleteReposResponse {
+  /**
+   * Tổng số bản ghi pending domain deploy đã được dọn dẹp
+   * @format int64
+   */
+  deletedPendingDeploysCount?: number;
+  /**
+   * Số repository đã xoá thành công
+   * @format int32
+   */
+  deletedReposCount?: number;
+  /** Danh sách org/repo đã xoá thành công */
+  deletedRepositories?: string[];
+  /** Danh sách các mục bị bỏ qua hoặc lỗi */
+  failedItems?: GitHubBatchDeleteFailureItem[];
+  /**
+   * Tổng số repository trong phạm vi yêu cầu xoá
+   * @format int32
+   */
+  requestedCount?: number;
+}
+
+export interface GitHubBatchRepoExistenceCheckResponse {
+  /**
+   * Số repository đã bị xoá (DELETED)
+   * @format int32
+   * @example 1
+   */
+  deletedCount?: number;
+  /**
+   * Số repository còn tồn tại (EXISTS)
+   * @format int32
+   * @example 2
+   */
+  existsCount?: number;
+  /** Chi tiết kết quả từng repository */
+  items?: GitHubRepoExistenceCheckResponse[];
+  /**
+   * Tên organization được kiểm tra danh sách repository
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org?: string;
+  /**
+   * Tổng số repository đã kiểm tra
+   * @format int32
+   * @example 3
+   */
+  totalChecked?: number;
+  /**
+   * Số repository không thể xác minh (UNVERIFIED)
+   * @format int32
+   * @example 0
+   */
+  unverifiedCount?: number;
 }
 
 export interface GitHubCommitInfo {
@@ -752,6 +1036,56 @@ export interface GitHubCreateRepoResponse {
   sourceRepo?: string;
 }
 
+export interface GitHubDeleteOrganizationResponse {
+  /**
+   * Số lượng bản ghi pending domain deploy đã được dọn dẹp theo
+   * @format int64
+   * @example 3
+   */
+  deletedPendingDeploysCount?: number;
+  /**
+   * Số lượng repository con đã bị xoá theo organization
+   * @format int64
+   * @example 12
+   */
+  deletedReposCount?: number;
+  /** Danh sách đầy đủ org/repo của các repository con đã bị xoá */
+  deletedRepositories?: string[];
+  /** Tóm tắt kết quả thao tác xoá */
+  message?: string;
+  /**
+   * Tên organization đã bị xoá khỏi hệ thống
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org?: string;
+}
+
+export interface GitHubDeleteRepositoryResponse {
+  /**
+   * Số lượng bản ghi pending domain deploy đã được dọn dẹp theo
+   * @format int64
+   * @example 1
+   */
+  deletedPendingDeploysCount?: number;
+  /**
+   * Định danh đầy đủ org/repo đã bị xoá
+   * @example "ABaiSt3LG9ALGNJD/jjjeJ4d8fsEc5M7g"
+   */
+  fullRepository?: string;
+  /** Tóm tắt kết quả thao tác xoá */
+  message?: string;
+  /**
+   * Tên organization cha của repository
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org?: string;
+  /**
+   * Tên repository đã bị xoá
+   * @example "jjjeJ4d8fsEc5M7g"
+   */
+  repoName?: string;
+}
+
 export interface GitHubFileContentResponse {
   /** Base64 content if retrieved from GET endpoint */
   content?: string;
@@ -882,6 +1216,49 @@ export interface GitHubOrgAutoJoinResponse {
   targetUsername?: string;
 }
 
+export interface GitHubOrgExistenceCheckResponse {
+  /**
+   * Số lượng repository con được tự động cập nhật sang DELETED theo organization
+   * @format int64
+   * @example 12
+   */
+  cascadedReposCount?: number;
+  /**
+   * Thời điểm kiểm tra
+   * @format date-time
+   */
+  checkedAt?: string;
+  /**
+   * Mã HTTP trả về từ GitHub API (nếu có)
+   * @format int32
+   * @example 404
+   */
+  httpStatus?: number;
+  /** Thông điệp giải thích kết quả kiểm tra */
+  message?: string;
+  /**
+   * Tên / mã định danh của organization
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org?: string;
+  /**
+   * Trạng thái tồn tại trên GitHub
+   * @example "DELETED"
+   */
+  status?: GitHubOrgExistenceCheckResponseStatusEnum;
+}
+
+/**
+ * Trạng thái tồn tại trên GitHub
+ * @example "DELETED"
+ */
+export enum GitHubOrgExistenceCheckResponseStatusEnum {
+  UNKNOWN = "UNKNOWN",
+  EXISTS = "EXISTS",
+  DELETED = "DELETED",
+  UNVERIFIED = "UNVERIFIED",
+}
+
 export interface GitHubOrgInvitationActionRequest {
   /**
    * Lựa chọn xử lý lời mời vào organization: ACCEPT (đồng ý) hoặc DECLINE (từ chối)
@@ -1010,6 +1387,32 @@ export interface GitHubOrgInviteMemberResponse {
   username?: string;
 }
 
+export interface GitHubOrgLeaveResponse {
+  /** Thông báo chi tiết kết quả thực hiện */
+  message?: string;
+  /**
+   * Tên (slug/login) của GitHub Organization
+   * @example "my-org"
+   */
+  org?: string;
+  /** ID (UUID) của token quản trị đã thực hiện xoá/rời (có thể là token admin khác hoặc chính token đích) */
+  performedByTokenId?: string;
+  /** GitHub username của tài khoản quản trị đã thực hiện xoá/rời */
+  performedByUsername?: string;
+  /**
+   * Kết quả xử lý: LEFT hoặc ALREADY_NOT_MEMBER
+   * @example "LEFT"
+   */
+  status?: string;
+  /** ID (UUID) của token đích rời khỏi organization */
+  targetTokenId?: string;
+  /**
+   * GitHub username của user đích
+   * @example "member-user"
+   */
+  targetUsername?: string;
+}
+
 export interface GitHubOrgOwnersSyncResponse {
   /**
    * Số lượng token active đã được kiểm tra hoặc sử dụng để pull
@@ -1048,6 +1451,18 @@ export interface GitHubOrganizationResponse {
   /** Mô tả organization */
   description?: string;
   /**
+   * Thời điểm kiểm tra tồn tại gần nhất
+   * @format date-time
+   */
+  existenceCheckedAt?: string;
+  /** Tóm tắt kết quả/lý do kiểm tra tồn tại gần nhất */
+  existenceMessage?: string;
+  /**
+   * Trạng thái tồn tại trên GitHub
+   * @example "EXISTS"
+   */
+  existenceStatus?: GitHubOrganizationResponseExistenceStatusEnum;
+  /**
    * Tên hiển thị của organization
    * @example "ABaiSt3LG9ALGNJD"
    */
@@ -1065,6 +1480,17 @@ export interface GitHubOrganizationResponse {
    * @example 5
    */
   repoCount?: number;
+}
+
+/**
+ * Trạng thái tồn tại trên GitHub
+ * @example "EXISTS"
+ */
+export enum GitHubOrganizationResponseExistenceStatusEnum {
+  UNKNOWN = "UNKNOWN",
+  EXISTS = "EXISTS",
+  DELETED = "DELETED",
+  UNVERIFIED = "UNVERIFIED",
 }
 
 export interface GitHubPullRepoDomainResponse {
@@ -1107,6 +1533,54 @@ export interface GitHubPullRepoDomainResponse {
   source?: string;
   /** Có cập nhật dữ liệu mới vào database hay không */
   updated?: boolean;
+}
+
+export interface GitHubRateLimitBucket {
+  /**
+   * Tổng số lượt gọi tối đa trong chu kỳ
+   * @format int32
+   * @example 5000
+   */
+  limit?: number;
+  /**
+   * Số lượt gọi còn lại trong chu kỳ hiện tại
+   * @format int32
+   * @example 4877
+   */
+  remaining?: number;
+  /**
+   * Mốc thời gian reset hạn mức dạng ISO-8601
+   * @format date-time
+   */
+  resetAt?: string;
+  /**
+   * Mốc thời gian reset hạn mức theo Unix epoch (giây)
+   * @format int64
+   * @example 1765717200
+   */
+  resetEpochSeconds?: number;
+  /**
+   * Tên nhóm tài nguyên GitHub API (core, graphql, search, code_search)
+   * @example "core"
+   */
+  resource?: string;
+  /**
+   * Số giây còn lại cho tới khi hạn mức được reset
+   * @format int64
+   * @example 2145
+   */
+  secondsUntilReset?: number;
+  /**
+   * Số lượt gọi đã sử dụng trong chu kỳ hiện tại
+   * @format int32
+   * @example 123
+   */
+  used?: number;
+  /**
+   * Chu kỳ reset hạn mức (hour hoặc minute)
+   * @example "hour"
+   */
+  window?: string;
 }
 
 export interface GitHubRepoCommitSummaryResponse {
@@ -1196,6 +1670,85 @@ export interface GitHubRepoDefaultConfigResponse {
    * @example "quickgg.top"
    */
   rootDomain?: string;
+}
+
+export interface GitHubRepoDomainStatsResponse {
+  /**
+   * Organization được lọc (null nếu thống kê toàn bộ organization)
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org?: string;
+  /**
+   * Tổng số repository trong phạm vi truy vấn
+   * @format int64
+   * @example 15000
+   */
+  totalCount?: number;
+  /**
+   * Số repository đã cấu hình domain CDN
+   * @format int64
+   * @example 14988
+   */
+  withDomainCount?: number;
+  /**
+   * Số repository chưa cấu hình domain CDN
+   * @format int64
+   * @example 12
+   */
+  withoutDomainCount?: number;
+}
+
+export interface GitHubRepoExistenceCheckResponse {
+  /**
+   * Thời điểm kiểm tra
+   * @format date-time
+   */
+  checkedAt?: string;
+  /**
+   * Định danh đầy đủ org/repo
+   * @example "ABaiSt3LG9ALGNJD/jjjeJ4d8fsEc5M7g"
+   */
+  fullRepository?: string;
+  /**
+   * Mã HTTP trả về từ GitHub API (nếu có)
+   * @format int32
+   * @example 200
+   */
+  httpStatus?: number;
+  /**
+   * ID bản ghi repository trong cơ sở dữ liệu
+   * @format int64
+   * @example 101
+   */
+  id?: number;
+  /** Thông điệp giải thích kết quả kiểm tra */
+  message?: string;
+  /**
+   * Tên organization sở hữu repository
+   * @example "ABaiSt3LG9ALGNJD"
+   */
+  org?: string;
+  /**
+   * Tên repository
+   * @example "jjjeJ4d8fsEc5M7g"
+   */
+  repoName?: string;
+  /**
+   * Trạng thái tồn tại trên GitHub
+   * @example "EXISTS"
+   */
+  status?: GitHubRepoExistenceCheckResponseStatusEnum;
+}
+
+/**
+ * Trạng thái tồn tại trên GitHub
+ * @example "EXISTS"
+ */
+export enum GitHubRepoExistenceCheckResponseStatusEnum {
+  UNKNOWN = "UNKNOWN",
+  EXISTS = "EXISTS",
+  DELETED = "DELETED",
+  UNVERIFIED = "UNVERIFIED",
 }
 
 export interface GitHubRootDomainRequest {
@@ -1386,6 +1939,60 @@ export interface GitHubTokenOrgAccessCheckResponse {
   /** ID ngẫu nhiên (UUID) của token được kiểm tra */
   tokenId?: string;
   /** Chuỗi token đã che bớt ký tự */
+  tokenPreview?: string;
+}
+
+export interface GitHubTokenRateLimitResponse {
+  /**
+   * GitHub username (login)
+   * @example "octocat"
+   */
+  accountUsername?: string;
+  /**
+   * Thời điểm thực hiện kiểm tra
+   * @format date-time
+   */
+  checkedAt?: string;
+  /** Hạn mức Code Search API (giới hạn theo phút, mặc định 10/phút) */
+  codeSearch?: GitHubRateLimitBucket;
+  /** Hạn mức REST API chính (core - giới hạn theo giờ, mặc định 5000/giờ) */
+  core?: GitHubRateLimitBucket;
+  /** Hạn mức GraphQL API (giới hạn theo giờ, mặc định 5000/giờ) */
+  graphql?: GitHubRateLimitBucket;
+  /**
+   * HTTP status trả về từ GitHub API /rate_limit
+   * @format int32
+   * @example 200
+   */
+  httpStatus?: number;
+  /**
+   * ID ngẫu nhiên (UUID) của token được kiểm tra
+   * @example "550e8400-e29b-41d4-a716-446655440000"
+   */
+  id?: string;
+  /**
+   * Token có đang active trong hệ thống hay không
+   * @example true
+   */
+  isActive?: boolean;
+  /**
+   * Token có đang được đánh dấu là super token hay không
+   * @example true
+   */
+  isSuperToken?: boolean;
+  /** Thông báo chi tiết kết quả kiểm tra */
+  message?: string;
+  /**
+   * Kiểm tra hạn mức gọi GitHub API có thành công hay không
+   * @example true
+   */
+  ok?: boolean;
+  /** Hạn mức Search API (giới hạn theo phút, mặc định 30/phút) */
+  search?: GitHubRateLimitBucket;
+  /**
+   * Chuỗi token đã che bớt ký tự
+   * @example "ghp_****R1pr"
+   */
   tokenPreview?: string;
 }
 
@@ -1593,6 +2200,13 @@ export interface InviteMemberToOrgParams {
   org: string;
 }
 
+export interface LeaveOrganizationParams {
+  /** ID ngẫu nhiên (UUID) của token đích cần rời khỏi organization */
+  id: string;
+  /** Tên (slug/login) của GitHub organization */
+  org: string;
+}
+
 export interface ListOrgInvitationsParams {
   /** ID ngẫu nhiên (UUID) của token */
   id: string;
@@ -1623,18 +2237,6 @@ export interface LoginRequest {
    * @example "nguyen_van_a"
    */
   usernameOrEmail: string;
-}
-
-export interface MenuParams {
-  /** @default "domain" */
-  domain?: string;
-  /** @default "en" */
-  lang?: string;
-  /**
-   * @format int32
-   * @default 8
-   */
-  size?: number;
 }
 
 export interface NewVideo1Params {
@@ -1668,9 +2270,20 @@ export interface OrganizationEntity {
   /** @format date-time */
   createdAt?: string;
   description?: string;
+  /** @format date-time */
+  existenceCheckedAt?: string;
+  existenceMessage?: string;
+  existenceStatus?: OrganizationEntityExistenceStatusEnum;
   name?: string;
   org?: string;
   ownerAccountUsernames?: OrganizationAccountRole[];
+}
+
+export enum OrganizationEntityExistenceStatusEnum {
+  UNKNOWN = "UNKNOWN",
+  EXISTS = "EXISTS",
+  DELETED = "DELETED",
+  UNVERIFIED = "UNVERIFIED",
 }
 
 /** Cấu hình đang áp dụng cho page-crawl-job */
@@ -2041,11 +2654,22 @@ export interface RepositoryEntity {
   /** @format date-time */
   createdAt?: string;
   domain?: string;
+  /** @format date-time */
+  existenceCheckedAt?: string;
+  existenceMessage?: string;
+  existenceStatus?: RepositoryEntityExistenceStatusEnum;
   fullRepository?: string;
   /** @format int64 */
   id?: number;
   org?: string;
   repoName?: string;
+}
+
+export enum RepositoryEntityExistenceStatusEnum {
+  UNKNOWN = "UNKNOWN",
+  EXISTS = "EXISTS",
+  DELETED = "DELETED",
+  UNVERIFIED = "UNVERIFIED",
 }
 
 export interface ResolveUrlParams {
@@ -2073,19 +2697,6 @@ export interface RunTestcontainersSmokeParams {
   image?: string;
   /** @format int32 */
   timeoutSeconds?: number;
-}
-
-export interface Search1Params {
-  /** @default "en" */
-  lang?: string;
-  /**
-   * @format int32
-   * @default 1
-   */
-  page?: number;
-  search: string;
-  /** @default "relevance" */
-  sort?: string;
 }
 
 export interface SearchParams {
@@ -2131,11 +2742,6 @@ export interface SyncAccountInfoParams {
   id: string;
 }
 
-export interface TagDto {
-  id?: string;
-  name?: string;
-}
-
 export interface TagParams {
   /**
    * @format int32
@@ -2144,17 +2750,6 @@ export interface TagParams {
   page?: number;
   /** @default "uploaddate" */
   sort?: string;
-  tag: string;
-}
-
-export interface TagsParams {
-  /** @default "en" */
-  lang?: string;
-  /**
-   * @format int32
-   * @default 1
-   */
-  page?: number;
   tag: string;
 }
 
@@ -2231,16 +2826,6 @@ export interface UploadFilePayload {
   file: File;
 }
 
-export interface UrlVideoDto {
-  urlVideo?: string;
-}
-
-export interface Video1Params {
-  id: string;
-  /** @default "en" */
-  lang?: string;
-}
-
 export interface VideoByCategoryParams {
   category: string;
   /**
@@ -2254,19 +2839,6 @@ export interface VideoByCategoryParams {
    */
   page?: number;
   requireVideoType?: string;
-}
-
-export interface VideoDetailDto {
-  top20comments?: CommentDto[];
-  id?: string;
-  like?: string;
-  min?: string;
-  name?: string;
-  tags?: TagDto[];
-  urlImage?: string;
-  urlVideo?: string;
-  videos?: VideoDto[];
-  viewNumber?: string;
 }
 
 export interface VideoDto {
@@ -2328,10 +2900,6 @@ export interface VideoUrlDecodeWithIdModel {
   urlVideo?: string;
 }
 
-export interface VideoUrlParams {
-  id: string;
-}
-
 export interface VideoUrlSaveRequest {
   /** @format date-time */
   createDate?: string;
@@ -2348,6 +2916,57 @@ export interface VideoXvideosUrl {
   label?: string;
   type?: string;
   url?: string;
+}
+
+/** Danh sách video đang trong thời gian chờ thử lại của job backfill HUB_SERVER_M3U8_CUSTOM_DOMAIN */
+export interface Viet69BackfillCooldownResponse {
+  /** Chi tiết từng video đang chờ thử lại, sắp xếp theo retryAfter tăng dần */
+  items?: BackfillCooldownItem[];
+  /**
+   * Số lượng phần tử tối đa trả về
+   * @format int32
+   * @example 50
+   */
+  limit?: number;
+  /**
+   * Vị trí bắt đầu phân trang
+   * @format int32
+   * @example 0
+   */
+  offset?: number;
+  /** Backend lưu trữ cooldown hiện tại (REDIS hoặc IN_MEMORY_FALLBACK) */
+  storageMode?: string;
+  /**
+   * Tổng số video đang trong cooldown
+   * @format int32
+   * @example 12
+   */
+  total?: number;
+}
+
+/** Trạng thái tổng quan của job tự động bổ sung HUB_SERVER_M3U8_CUSTOM_DOMAIN */
+export interface Viet69BackfillStatusResponse {
+  /** Thống kê số lượng video còn thiếu HUB_SERVER_M3U8_CUSTOM_DOMAIN theo từng nhóm nguồn */
+  backlog?: BackfillBacklogSnapshot;
+  /** Cấu hình hiện tại của backfill-job */
+  config?: BackfillConfigSnapshot;
+  /**
+   * Số lượng video đang trong thời gian chờ thử lại do lỗi
+   * @format int32
+   * @example 12
+   */
+  cooldownCount?: number;
+  /**
+   * Thời điểm sớm nhất có video hết hạn chờ thử lại (UTC ISO-8601), null nếu không có video cooldown
+   * @format date-time
+   */
+  earliestRetryAfter?: string;
+  /** Trạng thái bật/tắt của backfill-job theo cấu hình */
+  enabled?: boolean;
+  /** Trạng thái chạy thực tế và bộ đếm tích lũy của backfill-job */
+  runtimeState?: BackfillRuntimeSnapshot;
+  /** Backend lưu trữ cooldown hiện tại (REDIS hoặc IN_MEMORY_FALLBACK) */
+  storageMode?: string;
 }
 
 /** Danh sách slug bị lỗi import gần đây đang trong thời gian chờ cooldown */
@@ -2597,7 +3216,7 @@ export interface Viet69TagDto {
   url?: string;
 }
 
-/** Thông tin chi tiết một video Viet69 bao gồm metadata, tags và đường dẫn video Google */
+/** Thông tin chi tiết một video Viet69 bao gồm metadata, tags, nguồn Google Blogger / HLS / Direct và danh sách luồng phát */
 export interface Viet69VideoInfoResponse {
   /**
    * Mô tả video
@@ -2605,20 +3224,32 @@ export interface Viet69VideoInfoResponse {
    */
   description?: string;
   /**
-   * Đường dẫn trực tiếp chất lượng cao nhất (googlevideo.com) trích xuất từ Google Blogger
+   * Đường dẫn trực tiếp chất lượng cao nhất (googlevideo.com, .m3u8 hoặc direct MP4)
    * @example "https://rr1---sn-xxx.googlevideo.com/videoplayback?itag=22..."
    */
   directVideoUrl?: string;
   /**
-   * Đường dẫn Google Blogger embed video
+   * Đường dẫn Google Blogger embed video (null nếu video không dùng Google)
    * @example "https://www.blogger.com/video.g?token=AD6v5dw..."
    */
   googleVideoUrl?: string;
+  /**
+   * Đường dẫn HLS playlist (.m3u8) nếu video có server HLS
+   * @example "https://cdn2.cd-vs.com/videos/2026/08/10/example/file.m3u8"
+   */
+  hlsVideoUrl?: string;
   /**
    * Slug / mã định danh video
    * @example "clip-hot-sinh-vien-ha-noi"
    */
   id?: string;
+  /**
+   * Loại nguồn video chính đang sử dụng (GOOGLE, HLS hoặc DIRECT)
+   * @example "GOOGLE"
+   */
+  sourceType?: Viet69VideoInfoResponseSourceTypeEnum;
+  /** Tất cả nguồn video phát hiện được trên các server của trang Viet69 */
+  sources?: Viet69VideoSourceDto[];
   /** Danh sách các luồng video trực tiếp sắp xếp theo chất lượng giảm dần */
   streams?: Viet69VideoStreamDto[];
   /** Danh sách tag (bao gồm id, tag hiển thị và tag URL) */
@@ -2640,6 +3271,55 @@ export interface Viet69VideoInfoResponse {
   videoUrl?: string;
 }
 
+/**
+ * Loại nguồn video chính đang sử dụng (GOOGLE, HLS hoặc DIRECT)
+ * @example "GOOGLE"
+ */
+export enum Viet69VideoInfoResponseSourceTypeEnum {
+  GOOGLE = "GOOGLE",
+  HLS = "HLS",
+  DIRECT = "DIRECT",
+}
+
+/** Một nguồn phát video tìm thấy trên trang Viet69 (Google Blogger, HLS m3u8 hoặc Direct) */
+export interface Viet69VideoSourceDto {
+  /**
+   * Giá trị data-type gốc trên trang Viet69
+   * @example 25
+   */
+  dataType?: string;
+  /**
+   * Nhãn server hiển thị trên trang
+   * @example "Server #1"
+   */
+  label?: string;
+  /**
+   * Header Referer cần gửi khi truy cập URL nguồn (nếu có)
+   * @example "https://emb.cd-vs.com/"
+   */
+  referer?: string;
+  /**
+   * Loại nguồn video
+   * @example "HLS"
+   */
+  type?: Viet69VideoSourceDtoTypeEnum;
+  /**
+   * URL nguồn video (Blogger embed, HLS .m3u8 hoặc direct MP4)
+   * @example "https://cdn2.cd-vs.com/videos/2026/08/10/example/file.m3u8"
+   */
+  url?: string;
+}
+
+/**
+ * Loại nguồn video
+ * @example "HLS"
+ */
+export enum Viet69VideoSourceDtoTypeEnum {
+  GOOGLE = "GOOGLE",
+  HLS = "HLS",
+  DIRECT = "DIRECT",
+}
+
 /** Định dạng luồng video trực tiếp trích xuất từ Google Blogger */
 export interface Viet69VideoStreamDto {
   /**
@@ -2658,123 +3338,4 @@ export interface Viet69VideoStreamDto {
    * @example "https://rr1---sn-xxx.googlevideo.com/videoplayback?itag=22..."
    */
   url?: string;
-}
-
-/** Số lượng video thiếu HUB_SERVER_M3U8_CUSTOM_DOMAIN phân tách theo 3 nhóm nguồn không giao nhau */
-export interface BackfillBacklogSnapshot {
-  /** @format int64 */
-  totalMissing?: number;
-  /** @format int64 */
-  withGoogle?: number;
-  /** @format int64 */
-  hubServerOnly?: number;
-  /** @format int64 */
-  catalogOnly?: number;
-}
-
-/** Cấu hình đang áp dụng cho backfill-job */
-export interface BackfillConfigSnapshot {
-  /** @format int32 */
-  batchSize?: number;
-  /** @format int32 */
-  threads?: number;
-  fixedDelay?: string;
-  initialDelay?: string;
-  /** @format int64 */
-  failureCooldownMinutes?: number;
-  /** @format int64 */
-  exhaustedCooldownMinutes?: number;
-  /** @format int64 */
-  maxFailureCooldownMinutes?: number;
-  /** @format int32 */
-  scanPageSize?: number;
-  /** @format int32 */
-  maxScanPages?: number;
-}
-
-export enum BackfillIdleReason {
-  NONE = "NONE",
-  ALL_BACKFILLED = "ALL_BACKFILLED",
-  ALL_CANDIDATES_IN_COOLDOWN = "ALL_CANDIDATES_IN_COOLDOWN",
-}
-
-export enum BackfillFailureCategory {
-  TRANSIENT = "TRANSIENT",
-  EXHAUSTED = "EXHAUSTED",
-}
-
-export interface BackfillRunSummary {
-  /** @format int32 */
-  processed?: number;
-  /** @format int32 */
-  imported?: number;
-  /** @format int32 */
-  skipped?: number;
-  /** @format int32 */
-  failed?: number;
-  idleReason?: BackfillIdleReason | "NONE" | "ALL_BACKFILLED" | "ALL_CANDIDATES_IN_COOLDOWN";
-}
-
-export interface BackfillRuntimeSnapshot {
-  running?: boolean;
-  currentVideoId?: string;
-  /** @format date-time */
-  lastRunAt?: string;
-  /** @format int64 */
-  lastDurationMs?: number;
-  lastError?: string;
-  lastSummary?: BackfillRunSummary;
-  /** @format int64 */
-  totalProcessed?: number;
-  /** @format int64 */
-  totalImported?: number;
-  /** @format int64 */
-  totalSkipped?: number;
-  /** @format int64 */
-  totalFailed?: number;
-}
-
-/** Trạng thái tổng quan của job tự động bổ sung HUB_SERVER_M3U8_CUSTOM_DOMAIN */
-export interface Viet69BackfillStatusResponse {
-  enabled?: boolean;
-  storageMode?: string;
-  backlog?: BackfillBacklogSnapshot;
-  /** @format int32 */
-  cooldownCount?: number;
-  /** @format date-time */
-  earliestRetryAfter?: string;
-  config?: BackfillConfigSnapshot;
-  runtimeState?: BackfillRuntimeSnapshot;
-}
-
-/** Thông tin chi tiết cooldown của một video trong backfill-job */
-export interface BackfillCooldownItem {
-  videoId?: string;
-  /** @format date-time */
-  retryAfter?: string;
-  /** @format int64 */
-  remainingSeconds?: number;
-  /** @format int32 */
-  failureCount?: number;
-  category?: BackfillFailureCategory | "TRANSIENT" | "EXHAUSTED";
-  lastError?: string;
-}
-
-/** Danh sách video đang trong thời gian chờ thử lại của job backfill HUB_SERVER_M3U8_CUSTOM_DOMAIN */
-export interface Viet69BackfillCooldownResponse {
-  /** @format int32 */
-  total?: number;
-  /** @format int32 */
-  offset?: number;
-  /** @format int32 */
-  limit?: number;
-  storageMode?: string;
-  items?: BackfillCooldownItem[];
-}
-
-export interface GetBackfillCooldownsParams {
-  /** @format int32 */
-  offset?: number;
-  /** @format int32 */
-  limit?: number;
 }

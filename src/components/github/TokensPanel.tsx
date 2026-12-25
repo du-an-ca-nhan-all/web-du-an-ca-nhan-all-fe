@@ -1,9 +1,9 @@
 import { useCallback, useMemo, useState } from 'react';
 import { AlertCircle } from 'lucide-react';
 import type {
+  GitHubOrganizationResponse,
   GitHubTokenOrgAccessCheckResponse,
   GitHubTokenResponse,
-  OrganizationEntity,
   RepositoryEntity,
 } from '../../api';
 import type { TokenAccessCheckCache } from './TokenAccessCheckModal';
@@ -22,7 +22,7 @@ import { useTokenStatusCheck } from './tokens/useTokenStatusCheck';
 
 interface TokensPanelProps {
   tokens: GitHubTokenResponse[];
-  organizations: OrganizationEntity[];
+  organizations: GitHubOrganizationResponse[];
   repositories: RepositoryEntity[];
   loading: boolean;
   error: string | null;

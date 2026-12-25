@@ -1,8 +1,8 @@
 import type {
+  GitHubOrganizationResponse,
   GitHubTokenOrgAccessCheckResponse,
   GitHubTokenRepoAccessCheckResponse,
   GitHubTokenResponse,
-  OrganizationEntity,
   RepositoryEntity,
 } from '../../../api';
 
@@ -13,7 +13,7 @@ export interface TokenAccessCheckCache {
 
 export interface TokenAccessCheckModalProps {
   token: GitHubTokenResponse | null;
-  organizations: OrganizationEntity[];
+  organizations: GitHubOrganizationResponse[];
   repositories: RepositoryEntity[];
   initialCache?: TokenAccessCheckCache | null;
   onCacheUpdated?: (tokenId: string, cache: TokenAccessCheckCache) => void;

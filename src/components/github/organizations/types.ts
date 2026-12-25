@@ -1,16 +1,17 @@
 import type {
+  GitHubOrganizationResponse,
   GitHubTokenResponse,
   OrganizationAccountRole,
-  OrganizationEntity,
   RepositoryEntity,
 } from '../../../api';
 
 export interface OrganizationsPanelProps {
-  organizations: OrganizationEntity[];
+  organizations: GitHubOrganizationResponse[];
   repositories: RepositoryEntity[];
   tokens: GitHubTokenResponse[];
   error: string | null;
   onRefreshOrganizations: () => void;
+  onRefreshRepositories: () => void;
   onJumpToOrgRepos: (org: string) => void;
   onAuthFailure: (message: string) => void;
 }

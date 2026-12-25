@@ -1,10 +1,26 @@
-import { CloudDownload, RefreshCw, Search, Square, UserPlus, X } from 'lucide-react';
+import {
+  CloudDownload,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Square,
+  Trash2,
+  UserPlus,
+  X,
+} from 'lucide-react';
 import type { GitHubTokenResponse } from '../../../api';
+import { type ExistenceFilter } from '../existence/existenceStatus';
+import { ExistenceFilterPills } from '../existence/ExistenceFilterPills';
+import type { ExistenceCheckBannerState } from '../existence/ExistenceCheckBanner';
 import type { SyncSummaryState } from './types';
 
 interface OrganizationsToolbarProps {
   search: string;
   onSearchChange: (value: string) => void;
+  existenceFilter: ExistenceFilter;
+  onExistenceFilterChange: (filter: ExistenceFilter) => void;
+  visibleCount: number;
+  deletedOrgsCount: number;
   activeTokens: GitHubTokenResponse[];
   pullTokenId: string;
   onPullTokenChange: (tokenId: string) => void;
@@ -12,10 +28,17 @@ interface OrganizationsToolbarProps {
   stoppingPull: boolean;
   pullingOrgSlug: string | null;
   syncSummary: SyncSummaryState | null;
+  checkingAllOrgs: boolean;
+  stoppingCheck: boolean;
+  checkingOrgSlug: string | null;
+  checkSummary: ExistenceCheckBannerState | null;
   allOrgCount: number;
   organizationsCount: number;
   onStopBatchPull: () => void;
   onPullAllOrgs: () => void;
+  onStopBatchCheck: () => void;
+  onCheckAllOrgs: () => void;
+  onDeleteAllDeletedOrgs: () => void;
   onOpenInviteModal: () => void;
   onRefreshOrganizations: () => void;
 }
@@ -23,6 +46,10 @@ interface OrganizationsToolbarProps {
 export function OrganizationsToolbar({
   search,
   onSearchChange,
+  existenceFilter,
+  onExistenceFilterChange,
+  visibleCount,
+  deletedOrgsCount,
   activeTokens,
   pullTokenId,
   onPullTokenChange,
@@ -30,10 +57,17 @@ export function OrganizationsToolbar({
   stoppingPull,
   pullingOrgSlug,
   syncSummary,
+  checkingAllOrgs,
+  stoppingCheck,
+  checkingOrgSlug,
+  checkSummary,
   allOrgCount,
   organizationsCount,
   onStopBatchPull,
   onPullAllOrgs,
+  onStopBatchCheck,
+  onCheckAllOrgs,
+  onDeleteAllDeletedOrgs,
   onOpenInviteModal,
   onRefreshOrganizations,
 }: OrganizationsToolbarProps) {
@@ -84,6 +118,42 @@ export function OrganizationsToolbar({
         </div>
 
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {checkingAllOrgs ? (
+            <button
+              type="button"
+              disabled={stoppingCheck}
+              onClick={onStopBatchCheck}
+              className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-red-200 dark:border-red-900/60 bg-red-50/85 dark:bg-red-950/40 px-3 py-2 text-xs font-medium text-red-700 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-950/70 disabled:opacity-50 transition-colors whitespace-nowrap"
+            >
+              <Square className="h-3.5 w-3.5 fill-current" />
+              {stoppingCheck
+                ? 'Đang dừng...'
+                : `Dừng (${checkSummary?.completed ?? 0}/${checkSummary?.total ?? allOrgCount})`}
+            </button>
+          ) : (
+            <button
+              type="button"
+              disabled={Boolean(checkingOrgSlug) || allOrgCount === 0}
+              onClick={onCheckAllOrgs}
+              className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50/75 dark:bg-emerald-950/35 px-3 py-2 text-xs font-medium text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-950/60 disabled:opacity-50 transition-colors whitespace-nowrap"
+            >
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Kiểm tra tồn tại
+            </button>
+          )}
+
+          {deletedOrgsCount > 0 && (
+            <button
+              type="button"
+              disabled={checkingAllOrgs}
+              onClick={onDeleteAllDeletedOrgs}
+              className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-red-600 hover:bg-red-700 px-3 py-2 text-xs font-medium text-white shadow-xs disabled:opacity-50 transition-colors whitespace-nowrap"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Xoá Org đã bị xoá ({deletedOrgsCount})
+            </button>
+          )}
+
           {pullingAll ? (
             <button
               type="button"
@@ -128,6 +198,22 @@ export function OrganizationsToolbar({
             <RefreshCw className="h-3.5 w-3.5" />
           </button>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <ExistenceFilterPills
+          value={existenceFilter}
+          deletedCount={deletedOrgsCount}
+          onChange={onExistenceFilterChange}
+        />
+
+        <span className="text-[11px] tabular-nums text-slate-500 dark:text-slate-400">
+          Hiển thị{' '}
+          <strong className="font-mono text-slate-700 dark:text-slate-300">
+            {visibleCount}
+          </strong>{' '}
+          / {organizationsCount} organization
+        </span>
       </div>
     </div>
   );

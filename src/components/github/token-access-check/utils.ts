@@ -3,7 +3,7 @@ import type {
   GitHubTokenOrgAccessCheckResponse,
   GitHubTokenRepoAccessCheckResponse,
   GitHubTokenResponse,
-  OrganizationEntity,
+  GitHubOrganizationResponse,
   RepositoryEntity,
 } from '../../../api';
 import {
@@ -36,7 +36,7 @@ export function getTokenLabel(token: GitHubTokenResponse): string {
 }
 
 export function normalizeOrganizations(
-  organizations: OrganizationEntity[]
+  organizations: GitHubOrganizationResponse[]
 ): NormalizedOrgTarget[] {
   return organizations
     .map((o) => ({

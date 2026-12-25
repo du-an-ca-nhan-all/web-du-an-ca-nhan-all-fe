@@ -10,7 +10,7 @@ import type {
   GitHubTokenAccountStatusResponse,
   GitHubTokenRateLimitResponse,
   GitHubTokenResponse,
-  OrganizationEntity,
+  GitHubOrganizationResponse,
 } from '../../../api';
 import { formatDateTime } from '../../../utils/format';
 import type { TokenAccessCheckCache } from '../TokenAccessCheckModal';
@@ -36,7 +36,7 @@ interface TokenCardProps {
   isDeleting: boolean;
   isConfirming: boolean;
   copiedId: string | null;
-  organizations: OrganizationEntity[];
+  organizations: GitHubOrganizationResponse[];
   cachedAccess?: TokenAccessCheckCache;
   statusCheckResult?: GitHubTokenAccountStatusResponse;
   rateLimitResult?: GitHubTokenRateLimitResponse;
