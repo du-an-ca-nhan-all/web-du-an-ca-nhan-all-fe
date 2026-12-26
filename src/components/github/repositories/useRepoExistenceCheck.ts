@@ -29,6 +29,7 @@ function appendBannerItem(
     ...prev,
     completed: prev.completed + 1,
     existsCount: prev.existsCount + (item.status === 'EXISTS' ? 1 : 0),
+    flaggedCount: prev.flaggedCount + (item.status === 'FLAGGED' ? 1 : 0),
     deletedCount: prev.deletedCount + (item.status === 'DELETED' ? 1 : 0),
     unverifiedCount: prev.unverifiedCount + (item.status === 'UNVERIFIED' ? 1 : 0),
     items: [...prev.items, item],
@@ -87,6 +88,7 @@ export function useRepoExistenceCheck({
         total: 1,
         completed: 1,
         existsCount: status === 'EXISTS' ? 1 : 0,
+        flaggedCount: status === 'FLAGGED' ? 1 : 0,
         deletedCount: status === 'DELETED' ? 1 : 0,
         unverifiedCount: status === 'UNVERIFIED' ? 1 : 0,
         cascadedReposTotal: 0,
@@ -95,7 +97,12 @@ export function useRepoExistenceCheck({
       });
 
       notify({
-        tone: status === 'EXISTS' ? 'success' : status === 'DELETED' ? 'error' : 'info',
+        tone:
+          status === 'EXISTS'
+            ? 'success'
+            : status === 'DELETED' || status === 'FLAGGED'
+              ? 'error'
+              : 'info',
         title: `Kiểm tra Repo "${key}"`,
         description: res?.message || `Trạng thái: ${status}`,
       });
@@ -137,6 +144,7 @@ export function useRepoExistenceCheck({
       total: targets.length,
       completed: 0,
       existsCount: 0,
+      flaggedCount: 0,
       deletedCount: 0,
       unverifiedCount: 0,
       cascadedReposTotal: 0,
@@ -146,6 +154,7 @@ export function useRepoExistenceCheck({
     });
 
     let existsCount = 0;
+    let flaggedCount = 0;
     let deletedCount = 0;
     let unverifiedCount = 0;
     let stoppedEarly = false;
@@ -171,6 +180,7 @@ export function useRepoExistenceCheck({
           if (!mountedRef.current) return;
           const status = normalizeExistenceStatus(res?.status);
           if (status === 'EXISTS') existsCount += 1;
+          else if (status === 'FLAGGED') flaggedCount += 1;
           else if (status === 'DELETED') deletedCount += 1;
           else unverifiedCount += 1;
 
@@ -209,11 +219,11 @@ export function useRepoExistenceCheck({
     onRefresh();
 
     notify({
-      tone: deletedCount > 0 ? 'info' : 'success',
+      tone: deletedCount > 0 || flaggedCount > 0 ? 'info' : 'success',
       title: stoppedEarly
-        ? `Đã dừng kiểm tra (${existsCount + deletedCount + unverifiedCount}/${targets.length})`
+        ? `Đã dừng kiểm tra (${existsCount + flaggedCount + deletedCount + unverifiedCount}/${targets.length})`
         : `Hoàn tất kiểm tra ${targets.length} Repository`,
-      description: `Còn tồn tại: ${existsCount} · Đã bị xoá: ${deletedCount} · Không thể xác minh: ${unverifiedCount}.`,
+      description: `Còn tồn tại: ${existsCount} · Bị gắn cờ: ${flaggedCount} · Đã bị xoá: ${deletedCount} · Không thể xác minh: ${unverifiedCount}.`,
     });
   };
 

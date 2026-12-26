@@ -19,7 +19,7 @@ export function DeleteConfirmBody({
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
           <div className="space-y-1">
             <p className="font-semibold">
-              Cảnh báo: Tài nguyên này CHƯA được xác nhận đã bị xoá trên GitHub.
+              Cảnh báo: Tài nguyên này CHƯA được xác nhận đã bị xoá hoặc bị gắn cờ trên GitHub.
             </p>
             <p className="text-[11px] leading-relaxed">
               Hãy kiểm tra kỹ trước khi xoá. Thao tác này chỉ gỡ dữ liệu khỏi hệ thống quản lý nội bộ và không xoá tài nguyên trên GitHub.
@@ -71,7 +71,7 @@ export function DeleteConfirmBody({
             <strong className="font-mono text-red-600 dark:text-red-400">
               {target.orgs.length} Organization
             </strong>{' '}
-            đã xác nhận bị xoá cùng tổng cộng{' '}
+            {target.targetStatus === 'FLAGGED' ? 'đang bị gắn cờ' : 'đã xác nhận bị xoá'} cùng tổng cộng{' '}
             <strong className="font-mono text-red-600 dark:text-red-400">
               {target.totalReposCount} repository con
             </strong>{' '}
@@ -100,7 +100,7 @@ export function DeleteConfirmBody({
             <strong className="font-mono text-red-600 dark:text-red-400">
               {target.repos.length} repository
             </strong>{' '}
-            đã xác nhận bị xoá ({target.scopeLabel}). Organization cha và các repository còn tồn tại sẽ được giữ nguyên:
+            {target.targetStatus === 'FLAGGED' ? 'đang bị gắn cờ' : 'đã xác nhận bị xoá'} ({target.scopeLabel}). Organization cha và các repository còn tồn tại sẽ được giữ nguyên:
           </p>
           <div className="max-h-36 overflow-y-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#090D16] p-2.5 font-mono text-[11px] space-y-1">
             {target.repos.slice(0, MAX_PREVIEW_ITEMS).map((item, idx) => (

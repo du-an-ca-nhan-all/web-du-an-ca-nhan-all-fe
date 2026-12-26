@@ -1,13 +1,20 @@
-import { AlertTriangle, CheckCircle2, HelpCircle, XCircle } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Flag, HelpCircle, XCircle } from 'lucide-react';
 import { formatShortDate } from '../../../utils/format';
 
-export type ExistenceStatusValue = 'UNKNOWN' | 'EXISTS' | 'DELETED' | 'UNVERIFIED';
+export type ExistenceStatusValue =
+  | 'UNKNOWN'
+  | 'EXISTS'
+  | 'FLAGGED'
+  | 'DELETED'
+  | 'UNVERIFIED';
 export type ExistenceFilter = 'all' | ExistenceStatusValue;
 
 export function normalizeExistenceStatus(status?: string | null): ExistenceStatusValue {
   switch ((status || '').trim().toUpperCase()) {
     case 'EXISTS':
       return 'EXISTS';
+    case 'FLAGGED':
+      return 'FLAGGED';
     case 'DELETED':
       return 'DELETED';
     case 'UNVERIFIED':
@@ -21,11 +28,21 @@ export function isConfirmedDeleted(status?: string | null): boolean {
   return normalizeExistenceStatus(status) === 'DELETED';
 }
 
+export function isConfirmedFlagged(status?: string | null): boolean {
+  return normalizeExistenceStatus(status) === 'FLAGGED';
+}
+
+export function isUnavailableOnGitHub(status?: string | null): boolean {
+  const normalized = normalizeExistenceStatus(status);
+  return normalized === 'DELETED' || normalized === 'FLAGGED';
+}
+
 export const EXISTENCE_FILTER_OPTIONS: ReadonlyArray<{
   id: ExistenceFilter;
   label: string;
 }> = [
   { id: 'all', label: 'Tất cả trạng thái' },
+  { id: 'FLAGGED', label: 'Bị gắn cờ' },
   { id: 'DELETED', label: 'Đã bị xoá' },
   { id: 'EXISTS', label: 'Còn tồn tại' },
   { id: 'UNVERIFIED', label: 'Không thể xác minh' },
@@ -44,6 +61,12 @@ const STATUS_VISUALS: Record<ExistenceStatusValue, StatusVisual> = {
     classes:
       'border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/35 text-emerald-700 dark:text-emerald-300',
     Icon: CheckCircle2,
+  },
+  FLAGGED: {
+    label: 'Bị gắn cờ',
+    classes:
+      'border-orange-300 dark:border-orange-800 bg-orange-50 dark:bg-orange-950/40 text-orange-700 dark:text-orange-300',
+    Icon: Flag,
   },
   DELETED: {
     label: 'Đã bị xoá',

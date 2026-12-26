@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   isConfirmedDeleted,
+  isConfirmedFlagged,
   type ExistenceFilter,
 } from '../existence/existenceStatus';
 import type { OrganizationsPanelProps } from './types';
@@ -113,6 +114,20 @@ export function useOrganizationsPanel({
     [organizations, repoCountByOrg]
   );
 
+  const flaggedOrgs = useMemo(
+    () =>
+      organizations
+        .filter((o) => Boolean(o.org?.trim()) && isConfirmedFlagged(o.existenceStatus))
+        .map((o) => {
+          const slug = o.org!.trim();
+          return {
+            org: slug,
+            repoCount: o.repoCount ?? repoCountByOrg.get(slug.toLowerCase()) ?? 0,
+          };
+        }),
+    [organizations, repoCountByOrg]
+  );
+
   const unsyncedOrgSlugs = useMemo(
     () =>
       organizations
@@ -155,6 +170,7 @@ export function useOrganizationsPanel({
     repoCountByOrg,
     allOrgSlugs,
     deletedOrgs,
+    flaggedOrgs,
     unsyncedOrgSlugs,
     unsyncedCount: unsyncedOrgSlugs.length,
     visibleOrgs,

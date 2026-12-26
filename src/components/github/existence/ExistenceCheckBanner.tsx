@@ -14,6 +14,7 @@ export interface ExistenceCheckBannerState {
   total: number;
   completed: number;
   existsCount: number;
+  flaggedCount: number;
   deletedCount: number;
   unverifiedCount: number;
   cascadedReposTotal: number;
@@ -124,6 +125,9 @@ export function ExistenceCheckBanner({
       <div className="flex flex-wrap items-center gap-2 text-[11px]">
         <span className="rounded-md bg-emerald-50 dark:bg-emerald-950/40 px-2 py-0.5 font-mono text-emerald-700 dark:text-emerald-300">
           Còn tồn tại: {summary.existsCount}
+        </span>
+        <span className="rounded-md bg-orange-50 dark:bg-orange-950/40 px-2 py-0.5 font-mono text-orange-700 dark:text-orange-300">
+          Bị gắn cờ: {summary.flaggedCount}
         </span>
         <span className="rounded-md bg-red-50 dark:bg-red-950/40 px-2 py-0.5 font-mono text-red-700 dark:text-red-300">
           Đã bị xoá: {summary.deletedCount}

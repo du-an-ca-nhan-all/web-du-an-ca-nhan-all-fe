@@ -269,11 +269,11 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
-   * @description Kiểm tra organization còn tồn tại hay đã bị xoá trên GitHub bằng super token đang hoạt động. Nếu xác nhận DELETED sẽ tự động đánh dấu toàn bộ repository con là DELETED. (Yêu cầu SUPER_ADMIN).
+   * @description Kiểm tra organization còn tồn tại công khai (EXISTS), bị gắn cờ ẩn công khai (FLAGGED - 'Several of your organizations have been flagged') hay đã bị xoá (DELETED). Nếu DELETED hoặc FLAGGED sẽ tự động đánh dấu toàn bộ repository con theo trạng thái đó. (Yêu cầu SUPER_ADMIN).
    *
    * @tags github-upload
    * @name CheckOrganizationExistence
-   * @summary Kiểm tra trạng thái tồn tại trên GitHub của một Organization
+   * @summary Kiểm tra trạng thái tồn tại / bị gắn cờ trên GitHub của một Organization
    * @request POST:/v1/github/orgs/{org}/check-existence
    * @secure
    */
@@ -507,11 +507,11 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
-   * @description Xoá hàng loạt các organization đang mang trạng thái DELETED trong hệ thống (toàn bộ hoặc theo danh sách org chỉ định), tự động xoá tất cả repository con và pending domain deploys liên quan. (Yêu cầu SUPER_ADMIN).
+   * @description Xoá hàng loạt các organization mang trạng thái DELETED và/hoặc FLAGGED trong hệ thống (mặc định DELETED; truyền targetStatuses để chọn FLAGGED/DELETED), tự động xoá tất cả repository con và pending domain deploys liên quan. (Yêu cầu SUPER_ADMIN).
    *
    * @tags github-upload
    * @name DeleteDeletedOrganizations
-   * @summary Xoá hàng loạt các Organization đã xác nhận DELETED (kèm toàn bộ Repository con)
+   * @summary Xoá hàng loạt các Organization đã bị xoá hoặc bị gắn cờ (kèm toàn bộ Repository con)
    * @request POST:/v1/github/orgs/delete-deleted
    * @secure
    */
@@ -528,11 +528,11 @@ export class V1<SecurityDataType = unknown> {
       ...params,
     });
   /**
-   * @description Xoá hàng loạt các repository đang mang trạng thái DELETED trong hệ thống (theo danh sách ID, theo org, hoặc toàn bộ), giữ nguyên organization cha. (Yêu cầu SUPER_ADMIN).
+   * @description Xoá hàng loạt các repository mang trạng thái DELETED và/hoặc FLAGGED trong hệ thống (mặc định DELETED; truyền targetStatuses để chọn FLAGGED/DELETED), giữ nguyên organization cha. (Yêu cầu SUPER_ADMIN).
    *
    * @tags github-upload
    * @name DeleteDeletedRepositories
-   * @summary Xoá hàng loạt các Repository đã xác nhận DELETED
+   * @summary Xoá hàng loạt các Repository đã bị xoá hoặc bị gắn cờ
    * @request POST:/v1/github/repositories/delete-deleted
    * @secure
    */

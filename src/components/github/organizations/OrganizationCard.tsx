@@ -5,6 +5,7 @@ import { formatShortDate } from '../../../utils/format';
 import {
   ExistenceStatusBadge,
   isConfirmedDeleted,
+  isConfirmedFlagged,
 } from '../existence/existenceStatus';
 import { OrganizationCardActions } from './OrganizationCardActions';
 import { OrgManualRemoveForm } from './OrgManualRemoveForm';
@@ -72,6 +73,7 @@ export function OrganizationCard({
   const admins = members.filter(isAdminMember);
   const regularMembers = members.filter((m) => !isAdminMember(m));
   const isDeleted = isConfirmedDeleted(orgItem.existenceStatus);
+  const isFlagged = isConfirmedFlagged(orgItem.existenceStatus);
   const isManualRemoving =
     isManualRemoveOpen && removingKey === buildMemberKey(slug, manualRemoveUsername);
 
@@ -80,7 +82,9 @@ export function OrganizationCard({
       className={`p-5 transition-colors space-y-3.5 ${
         isDeleted
           ? 'bg-red-50/40 dark:bg-red-950/15 hover:bg-red-50/70 dark:hover:bg-red-950/25'
-          : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/25'
+          : isFlagged
+            ? 'bg-orange-50/45 dark:bg-orange-950/15 hover:bg-orange-50/75 dark:hover:bg-orange-950/25'
+            : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/25'
       }`}
     >
       <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
@@ -156,7 +160,7 @@ export function OrganizationCard({
           orgItem={orgItem}
           slug={slug}
           repoCount={repoCount}
-          isDeleted={isDeleted}
+          isDeleted={isDeleted || isFlagged}
           pullingAll={pullingAll}
           pullingOrgSlug={pullingOrgSlug}
           checkingAllOrgs={checkingAllOrgs}

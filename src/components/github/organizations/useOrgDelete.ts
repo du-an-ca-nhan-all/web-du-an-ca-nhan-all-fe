@@ -43,15 +43,17 @@ export function useOrgDelete({
     });
   };
 
-  const requestDeleteAllDeletedOrgs = (
-    deletedOrgs: Array<{ org: string; repoCount: number }>
+  const requestDeleteOrgsByStatus = (
+    targetOrgs: Array<{ org: string; repoCount: number }>,
+    targetStatus: 'DELETED' | 'FLAGGED'
   ) => {
-    if (deletedOrgs.length === 0) return;
-    const totalReposCount = deletedOrgs.reduce((acc, item) => acc + item.repoCount, 0);
+    if (targetOrgs.length === 0) return;
+    const totalReposCount = targetOrgs.reduce((acc, item) => acc + item.repoCount, 0);
     setDeleteTarget({
       kind: 'bulk-orgs',
-      orgs: deletedOrgs,
+      orgs: targetOrgs,
       totalReposCount,
+      targetStatus,
     });
   };
 
@@ -87,15 +89,17 @@ export function useOrgDelete({
         const res = await executeApi(
           v1.deleteDeletedOrganizations({
             orgs: deleteTarget.orgs.map((item) => item.org),
+            targetStatuses: [deleteTarget.targetStatus] as never,
           })
         );
         const deletedCount = res?.deletedOrgsCount ?? 0;
         const deletedRepos = res?.deletedReposCount ?? 0;
         const failedCount = res?.failedItems?.length ?? 0;
+        const statusLabel = deleteTarget.targetStatus === 'FLAGGED' ? 'bị gắn cờ' : 'đã bị xoá';
 
         notify({
           tone: failedCount > 0 ? 'info' : 'success',
-          title: `Đã xoá ${deletedCount} Organization đã bị xoá`,
+          title: `Đã xoá ${deletedCount} Organization ${statusLabel}`,
           description: `Xoá kèm ${deletedRepos} repository con${
             failedCount > 0 ? ` · ${failedCount} mục bỏ qua/lỗi` : ''
           }.`,
@@ -125,7 +129,7 @@ export function useOrgDelete({
     deleteTarget,
     deletingOrg,
     requestDeleteSingleOrg,
-    requestDeleteAllDeletedOrgs,
+    requestDeleteOrgsByStatus,
     cancelDeleteOrg,
     confirmDeleteOrg,
   };

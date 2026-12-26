@@ -1,5 +1,6 @@
 import {
   CloudDownload,
+  Flag,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -21,6 +22,7 @@ interface OrganizationsToolbarProps {
   onExistenceFilterChange: (filter: ExistenceFilter) => void;
   visibleCount: number;
   deletedOrgsCount: number;
+  flaggedOrgsCount: number;
   activeTokens: GitHubTokenResponse[];
   pullTokenId: string;
   onPullTokenChange: (tokenId: string) => void;
@@ -39,6 +41,7 @@ interface OrganizationsToolbarProps {
   onStopBatchCheck: () => void;
   onCheckAllOrgs: () => void;
   onDeleteAllDeletedOrgs: () => void;
+  onDeleteAllFlaggedOrgs: () => void;
   onOpenInviteModal: () => void;
   onRefreshOrganizations: () => void;
 }
@@ -50,6 +53,7 @@ export function OrganizationsToolbar({
   onExistenceFilterChange,
   visibleCount,
   deletedOrgsCount,
+  flaggedOrgsCount,
   activeTokens,
   pullTokenId,
   onPullTokenChange,
@@ -68,6 +72,7 @@ export function OrganizationsToolbar({
   onStopBatchCheck,
   onCheckAllOrgs,
   onDeleteAllDeletedOrgs,
+  onDeleteAllFlaggedOrgs,
   onOpenInviteModal,
   onRefreshOrganizations,
 }: OrganizationsToolbarProps) {
@@ -142,6 +147,18 @@ export function OrganizationsToolbar({
             </button>
           )}
 
+          {flaggedOrgsCount > 0 && (
+            <button
+              type="button"
+              disabled={checkingAllOrgs}
+              onClick={onDeleteAllFlaggedOrgs}
+              className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 px-3 py-2 text-xs font-medium text-white shadow-xs disabled:opacity-50 transition-colors whitespace-nowrap"
+            >
+              <Flag className="h-3.5 w-3.5" />
+              Xoá Org bị gắn cờ ({flaggedOrgsCount})
+            </button>
+          )}
+
           {deletedOrgsCount > 0 && (
             <button
               type="button"
@@ -204,6 +221,7 @@ export function OrganizationsToolbar({
         <ExistenceFilterPills
           value={existenceFilter}
           deletedCount={deletedOrgsCount}
+          flaggedCount={flaggedOrgsCount}
           onChange={onExistenceFilterChange}
         />
 

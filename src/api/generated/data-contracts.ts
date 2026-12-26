@@ -747,8 +747,18 @@ export interface GitHubBatchDeleteFailureItem {
 }
 
 export interface GitHubBatchDeleteOrgsRequest {
-  /** Danh sách tên organization cần xoá (chỉ xoá mục đang ở trạng thái DELETED). Để trống để xoá tất cả organization đang ở trạng thái DELETED. */
+  /** Danh sách tên organization cần xoá. Để trống để xoá tất cả organization khớp targetStatuses. */
   orgs?: string[];
+  /** Trạng thái hợp lệ được phép xoá hàng loạt (chỉ chấp nhận DELETED và/hoặc FLAGGED; mặc định [DELETED]). */
+  targetStatuses?: GitHubBatchDeleteOrgsRequestTargetStatusesEnum[];
+}
+
+export enum GitHubBatchDeleteOrgsRequestTargetStatusesEnum {
+  UNKNOWN = "UNKNOWN",
+  EXISTS = "EXISTS",
+  FLAGGED = "FLAGGED",
+  DELETED = "DELETED",
+  UNVERIFIED = "UNVERIFIED",
 }
 
 export interface GitHubBatchDeleteOrgsResponse {
@@ -780,12 +790,22 @@ export interface GitHubBatchDeleteOrgsResponse {
 
 export interface GitHubBatchDeleteReposRequest {
   /**
-   * Lọc theo organization khi xoá toàn bộ repository DELETED (tùy chọn)
+   * Lọc theo organization khi xoá hàng loạt repository theo trạng thái (tùy chọn)
    * @example "ABaiSt3LG9ALGNJD"
    */
   org?: string;
-  /** Danh sách ID repository cần xoá (chỉ xoá mục đang ở trạng thái DELETED). Để trống để xoá toàn bộ repository DELETED theo phạm vi org. */
+  /** Danh sách ID repository cần xoá. Để trống để xoá toàn bộ repository khớp targetStatuses theo phạm vi org. */
   repositoryIds?: number[];
+  /** Trạng thái hợp lệ được phép xoá hàng loạt (chỉ chấp nhận DELETED và/hoặc FLAGGED; mặc định [DELETED]). */
+  targetStatuses?: GitHubBatchDeleteReposRequestTargetStatusesEnum[];
+}
+
+export enum GitHubBatchDeleteReposRequestTargetStatusesEnum {
+  UNKNOWN = "UNKNOWN",
+  EXISTS = "EXISTS",
+  FLAGGED = "FLAGGED",
+  DELETED = "DELETED",
+  UNVERIFIED = "UNVERIFIED",
 }
 
 export interface GitHubBatchDeleteReposResponse {
@@ -818,11 +838,17 @@ export interface GitHubBatchRepoExistenceCheckResponse {
    */
   deletedCount?: number;
   /**
-   * Số repository còn tồn tại (EXISTS)
+   * Số repository còn tồn tại và công khai (EXISTS)
    * @format int32
    * @example 2
    */
   existsCount?: number;
+  /**
+   * Số repository bị gắn cờ / ẩn công khai (FLAGGED)
+   * @format int32
+   * @example 1
+   */
+  flaggedCount?: number;
   /** Chi tiết kết quả từng repository */
   items?: GitHubRepoExistenceCheckResponse[];
   /**
@@ -833,7 +859,7 @@ export interface GitHubBatchRepoExistenceCheckResponse {
   /**
    * Tổng số repository đã kiểm tra
    * @format int32
-   * @example 3
+   * @example 4
    */
   totalChecked?: number;
   /**
@@ -1255,6 +1281,7 @@ export interface GitHubOrgExistenceCheckResponse {
 export enum GitHubOrgExistenceCheckResponseStatusEnum {
   UNKNOWN = "UNKNOWN",
   EXISTS = "EXISTS",
+  FLAGGED = "FLAGGED",
   DELETED = "DELETED",
   UNVERIFIED = "UNVERIFIED",
 }
@@ -1489,6 +1516,7 @@ export interface GitHubOrganizationResponse {
 export enum GitHubOrganizationResponseExistenceStatusEnum {
   UNKNOWN = "UNKNOWN",
   EXISTS = "EXISTS",
+  FLAGGED = "FLAGGED",
   DELETED = "DELETED",
   UNVERIFIED = "UNVERIFIED",
 }
@@ -1747,6 +1775,7 @@ export interface GitHubRepoExistenceCheckResponse {
 export enum GitHubRepoExistenceCheckResponseStatusEnum {
   UNKNOWN = "UNKNOWN",
   EXISTS = "EXISTS",
+  FLAGGED = "FLAGGED",
   DELETED = "DELETED",
   UNVERIFIED = "UNVERIFIED",
 }
@@ -2282,6 +2311,7 @@ export interface OrganizationEntity {
 export enum OrganizationEntityExistenceStatusEnum {
   UNKNOWN = "UNKNOWN",
   EXISTS = "EXISTS",
+  FLAGGED = "FLAGGED",
   DELETED = "DELETED",
   UNVERIFIED = "UNVERIFIED",
 }
@@ -2668,6 +2698,7 @@ export interface RepositoryEntity {
 export enum RepositoryEntityExistenceStatusEnum {
   UNKNOWN = "UNKNOWN",
   EXISTS = "EXISTS",
+  FLAGGED = "FLAGGED",
   DELETED = "DELETED",
   UNVERIFIED = "UNVERIFIED",
 }

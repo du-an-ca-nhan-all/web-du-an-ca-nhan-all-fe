@@ -24,6 +24,7 @@ function appendBannerItem(
     ...prev,
     completed: prev.completed + 1,
     existsCount: prev.existsCount + (item.status === 'EXISTS' ? 1 : 0),
+    flaggedCount: prev.flaggedCount + (item.status === 'FLAGGED' ? 1 : 0),
     deletedCount: prev.deletedCount + (item.status === 'DELETED' ? 1 : 0),
     unverifiedCount: prev.unverifiedCount + (item.status === 'UNVERIFIED' ? 1 : 0),
     cascadedReposTotal: prev.cascadedReposTotal + (item.cascadedReposCount ?? 0),
@@ -80,6 +81,7 @@ export function useOrgExistenceCheck({
         total: 1,
         completed: 1,
         existsCount: status === 'EXISTS' ? 1 : 0,
+        flaggedCount: status === 'FLAGGED' ? 1 : 0,
         deletedCount: status === 'DELETED' ? 1 : 0,
         unverifiedCount: status === 'UNVERIFIED' ? 1 : 0,
         cascadedReposTotal: cascaded,
@@ -95,12 +97,17 @@ export function useOrgExistenceCheck({
       });
 
       const description =
-        status === 'DELETED' && cascaded > 0
-          ? `${res?.message || 'Đã bị xoá trên GitHub'}. Tự động đánh dấu ${cascaded} repository con là Đã bị xoá.`
+        (status === 'DELETED' || status === 'FLAGGED') && cascaded > 0
+          ? `${res?.message || (status === 'FLAGGED' ? 'Bị gắn cờ trên GitHub' : 'Đã bị xoá trên GitHub')}. Tự động đánh dấu ${cascaded} repository con là ${status === 'FLAGGED' ? 'Bị gắn cờ' : 'Đã bị xoá'}.`
           : res?.message || `Trạng thái: ${status}`;
 
       notify({
-        tone: status === 'EXISTS' ? 'success' : status === 'DELETED' ? 'error' : 'info',
+        tone:
+          status === 'EXISTS'
+            ? 'success'
+            : status === 'DELETED' || status === 'FLAGGED'
+              ? 'error'
+              : 'info',
         title: `Kiểm tra Org "${cleanSlug}"`,
         description,
       });
@@ -136,6 +143,7 @@ export function useOrgExistenceCheck({
       total: slugs.length,
       completed: 0,
       existsCount: 0,
+      flaggedCount: 0,
       deletedCount: 0,
       unverifiedCount: 0,
       cascadedReposTotal: 0,
@@ -145,6 +153,7 @@ export function useOrgExistenceCheck({
     });
 
     let existsCount = 0;
+    let flaggedCount = 0;
     let deletedCount = 0;
     let unverifiedCount = 0;
     let cascadedTotal = 0;
@@ -168,6 +177,7 @@ export function useOrgExistenceCheck({
           const status = normalizeExistenceStatus(res?.status);
           const cascaded = res?.cascadedReposCount ?? 0;
           if (status === 'EXISTS') existsCount += 1;
+          else if (status === 'FLAGGED') flaggedCount += 1;
           else if (status === 'DELETED') deletedCount += 1;
           else unverifiedCount += 1;
           cascadedTotal += cascaded;
@@ -213,11 +223,11 @@ export function useOrgExistenceCheck({
     if (cascadedTotal > 0) onRefreshRepositories();
 
     notify({
-      tone: deletedCount > 0 ? 'info' : 'success',
+      tone: deletedCount > 0 || flaggedCount > 0 ? 'info' : 'success',
       title: stoppedEarly
-        ? `Đã dừng kiểm tra (${existsCount + deletedCount + unverifiedCount}/${slugs.length})`
+        ? `Đã dừng kiểm tra (${existsCount + flaggedCount + deletedCount + unverifiedCount}/${slugs.length})`
         : `Hoàn tất kiểm tra ${slugs.length} Organization`,
-      description: `Còn tồn tại: ${existsCount} · Đã bị xoá: ${deletedCount} · Không thể xác minh: ${unverifiedCount}${
+      description: `Còn tồn tại: ${existsCount} · Bị gắn cờ: ${flaggedCount} · Đã bị xoá: ${deletedCount} · Không thể xác minh: ${unverifiedCount}${
         cascadedTotal > 0 ? ` · ${cascadedTotal} repo con đánh dấu theo` : ''
       }.`,
     });

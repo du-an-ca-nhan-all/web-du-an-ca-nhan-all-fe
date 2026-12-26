@@ -1,13 +1,5 @@
 import {
-  CloudDownload,
-  Loader2,
-  Plus,
-  RefreshCw,
-  Search,
-  ShieldCheck,
-  Square,
-  Trash2,
-  X,
+  CloudDownload, Flag, Loader2, Plus, RefreshCw, Search, ShieldCheck, Square, Trash2, X,
 } from 'lucide-react';
 import type { GitHubOrganizationResponse } from '../../../api';
 import { type ExistenceFilter } from '../existence/existenceStatus';
@@ -30,6 +22,7 @@ interface RepositoriesToolbarProps {
   withDomainCount: number;
   noDomainCount: number;
   deletedReposCount: number;
+  flaggedReposCount: number;
   visibleCount: number;
   loading: boolean;
   pullingOrg: boolean;
@@ -40,6 +33,7 @@ interface RepositoriesToolbarProps {
   onCheckBatchRepos: () => void;
   onStopBatchCheck: () => void;
   onDeleteAllDeletedRepos: () => void;
+  onDeleteAllFlaggedRepos: () => void;
   onPullOrgDomains: (org: string) => void;
   onRefresh: () => void;
   onOpenForkModal: () => void;
@@ -59,6 +53,7 @@ export function RepositoriesToolbar({
   withDomainCount,
   noDomainCount,
   deletedReposCount,
+  flaggedReposCount,
   visibleCount,
   loading,
   pullingOrg,
@@ -69,6 +64,7 @@ export function RepositoriesToolbar({
   onCheckBatchRepos,
   onStopBatchCheck,
   onDeleteAllDeletedRepos,
+  onDeleteAllFlaggedRepos,
   onPullOrgDomains,
   onRefresh,
   onOpenForkModal,
@@ -143,6 +139,18 @@ export function RepositoriesToolbar({
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               Kiểm tra tồn tại ({visibleCount})
+            </button>
+          )}
+
+          {flaggedReposCount > 0 && (
+            <button
+              type="button"
+              disabled={checkingBatch}
+              onClick={onDeleteAllFlaggedRepos}
+              className="cursor-pointer inline-flex items-center gap-1.5 rounded-lg bg-orange-600 hover:bg-orange-700 px-3 py-2 text-xs font-medium text-white shadow-xs disabled:opacity-50 transition-colors whitespace-nowrap"
+            >
+              <Flag className="h-3.5 w-3.5" />
+              Xoá Repo bị gắn cờ ({flaggedReposCount})
             </button>
           )}
 
@@ -222,6 +230,7 @@ export function RepositoriesToolbar({
           <ExistenceFilterPills
             value={existenceFilter}
             deletedCount={deletedReposCount}
+            flaggedCount={flaggedReposCount}
             onChange={onExistenceFilterChange}
           />
         </div>

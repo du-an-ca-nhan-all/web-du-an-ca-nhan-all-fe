@@ -6,20 +6,26 @@ import {
 interface ExistenceFilterPillsProps {
   value: ExistenceFilter;
   deletedCount: number;
+  flaggedCount: number;
   onChange: (filter: ExistenceFilter) => void;
 }
 
 export function ExistenceFilterPills({
   value,
   deletedCount,
+  flaggedCount,
   onChange,
 }: ExistenceFilterPillsProps) {
   return (
     <div className="inline-flex flex-wrap items-center gap-1 rounded-lg bg-slate-100 dark:bg-slate-800/80 p-1">
       {EXISTENCE_FILTER_OPTIONS.map((option) => {
         const active = value === option.id;
-        const suffix =
-          option.id === 'DELETED' && deletedCount > 0 ? ` (${deletedCount})` : '';
+        let suffix = '';
+        if (option.id === 'DELETED' && deletedCount > 0) {
+          suffix = ` (${deletedCount})`;
+        } else if (option.id === 'FLAGGED' && flaggedCount > 0) {
+          suffix = ` (${flaggedCount})`;
+        }
         return (
           <button
             key={option.id}

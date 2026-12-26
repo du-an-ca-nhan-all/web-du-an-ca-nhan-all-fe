@@ -12,6 +12,7 @@ import { DeleteConfirmModal } from './existence/DeleteConfirmModal';
 import { ExistenceCheckBanner } from './existence/ExistenceCheckBanner';
 import {
   isConfirmedDeleted,
+  isConfirmedFlagged,
   normalizeExistenceStatus,
   type ExistenceFilter,
 } from './existence/existenceStatus';
@@ -94,7 +95,7 @@ export function RepositoriesPanel({
     deleteTarget,
     deletingRepo,
     requestDeleteSingleRepo,
-    requestDeleteAllDeletedRepos,
+    requestDeleteReposByStatus,
     cancelDeleteRepo,
     confirmDeleteRepo,
   } = useRepoDelete({
@@ -111,8 +112,11 @@ export function RepositoriesPanel({
     repoStats?.withDomainCount ?? Math.max(0, totalCount - noDomainCount);
   const normalizedSearch = search.trim().toLowerCase();
 
-  const deletedRepos = useMemo(
-    () => repos.filter((r) => isConfirmedDeleted(r.existenceStatus)),
+  const { deletedRepos, flaggedRepos } = useMemo(
+    () => ({
+      deletedRepos: repos.filter((r) => isConfirmedDeleted(r.existenceStatus)),
+      flaggedRepos: repos.filter((r) => isConfirmedFlagged(r.existenceStatus)),
+    }),
     [repos]
   );
 
@@ -120,20 +124,12 @@ export function RepositoriesPanel({
     () =>
       repos.filter((r) => {
         const hasDomain = Boolean(r.domain?.trim());
-        if (domainFilter === 'with_domain' && !hasDomain) return false;
-        if (domainFilter === 'no_domain' && hasDomain) return false;
-        if (
-          existenceFilter !== 'all' &&
-          normalizeExistenceStatus(r.existenceStatus) !== existenceFilter
-        ) {
-          return false;
-        }
-        if (normalizedSearch) {
-          const haystack =
-            `${r.id ?? ''} ${r.org ?? ''} ${r.repoName ?? ''} ${r.fullRepository ?? ''} ${r.domain ?? ''} ${r.existenceMessage ?? ''}`.toLowerCase();
-          if (!haystack.includes(normalizedSearch)) return false;
-        }
-        return true;
+        if ((domainFilter === 'with_domain' && !hasDomain) || (domainFilter === 'no_domain' && hasDomain)) return false;
+        if (existenceFilter !== 'all' && normalizeExistenceStatus(r.existenceStatus) !== existenceFilter) return false;
+        if (!normalizedSearch) return true;
+        const haystack =
+          `${r.id ?? ''} ${r.org ?? ''} ${r.repoName ?? ''} ${r.fullRepository ?? ''} ${r.domain ?? ''} ${r.existenceMessage ?? ''}`.toLowerCase();
+        return haystack.includes(normalizedSearch);
       }),
     [repos, domainFilter, existenceFilter, normalizedSearch]
   );
@@ -180,6 +176,7 @@ export function RepositoriesPanel({
           withDomainCount={withDomainCount}
           noDomainCount={noDomainCount}
           deletedReposCount={deletedRepos.length}
+          flaggedReposCount={flaggedRepos.length}
           visibleCount={visibleRepos.length}
           loading={loading}
           pullingOrg={pullingOrg}
@@ -196,7 +193,10 @@ export function RepositoriesPanel({
           }
           onStopBatchCheck={handleStopRepoCheck}
           onDeleteAllDeletedRepos={() =>
-            requestDeleteAllDeletedRepos(deletedRepos, scopeLabel)
+            requestDeleteReposByStatus(deletedRepos, scopeLabel, 'DELETED')
+          }
+          onDeleteAllFlaggedRepos={() =>
+            requestDeleteReposByStatus(flaggedRepos, scopeLabel, 'FLAGGED')
           }
           onPullOrgDomains={onPullOrgDomains}
           onRefresh={onRefresh}

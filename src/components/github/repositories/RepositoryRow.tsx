@@ -16,6 +16,7 @@ import type { DefaultConfigTarget } from '../DefaultConfigModal';
 import {
   ExistenceStatusBadge,
   isConfirmedDeleted,
+  isConfirmedFlagged,
 } from '../existence/existenceStatus';
 
 export interface RepositoryIdentity {
@@ -77,13 +78,16 @@ export function RepositoryRow({
   const isPullingRow = pullingRepoKey === rowKey;
   const isCheckingRow = checkingRepoKey === rowKey;
   const isDeleted = isConfirmedDeleted(repo.existenceStatus);
+  const isFlagged = isConfirmedFlagged(repo.existenceStatus);
 
   return (
     <tr
       className={`group transition-colors ${
         isDeleted
           ? 'bg-red-50/40 dark:bg-red-950/15 hover:bg-red-50/75 dark:hover:bg-red-950/25'
-          : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
+          : isFlagged
+            ? 'bg-orange-50/45 dark:bg-orange-950/15 hover:bg-orange-50/75 dark:hover:bg-orange-950/25'
+            : 'hover:bg-slate-50/80 dark:hover:bg-slate-800/40'
       }`}
     >
       <td className="py-3.5 pl-5 pr-4">
@@ -223,7 +227,7 @@ export function RepositoryRow({
             title={`Xoá repository ${slug} khỏi hệ thống`}
             aria-label={`Xoá repository ${slug}`}
             className={`cursor-pointer inline-flex items-center justify-center rounded-lg p-1.5 transition-colors disabled:opacity-50 ${
-              isDeleted
+              isDeleted || isFlagged
                 ? 'bg-red-600 hover:bg-red-700 text-white'
                 : 'border border-red-200 dark:border-red-900/60 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40'
             }`}

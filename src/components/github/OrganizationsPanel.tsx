@@ -35,6 +35,7 @@ export function OrganizationsPanel({
     repoCountByOrg,
     allOrgSlugs,
     deletedOrgs,
+    flaggedOrgs,
     unsyncedOrgSlugs,
     unsyncedCount,
     visibleOrgs,
@@ -59,7 +60,7 @@ export function OrganizationsPanel({
     deleteTarget,
     deletingOrg,
     requestDeleteSingleOrg,
-    requestDeleteAllDeletedOrgs,
+    requestDeleteOrgsByStatus,
     cancelDeleteOrg,
     confirmDeleteOrg,
     confirmRemoveKey,
@@ -123,6 +124,7 @@ export function OrganizationsPanel({
           onExistenceFilterChange={setExistenceFilter}
           visibleCount={visibleOrgs.length}
           deletedOrgsCount={deletedOrgs.length}
+          flaggedOrgsCount={flaggedOrgs.length}
           activeTokens={activeTokens}
           pullTokenId={pullTokenId}
           onPullTokenChange={setPullTokenId}
@@ -150,7 +152,12 @@ export function OrganizationsPanel({
               `Toàn bộ ${allOrgSlugs.length} Organization`
             )
           }
-          onDeleteAllDeletedOrgs={() => requestDeleteAllDeletedOrgs(deletedOrgs)}
+          onDeleteAllDeletedOrgs={() =>
+            requestDeleteOrgsByStatus(deletedOrgs, 'DELETED')
+          }
+          onDeleteAllFlaggedOrgs={() =>
+            requestDeleteOrgsByStatus(flaggedOrgs, 'FLAGGED')
+          }
           onOpenInviteModal={() => openInviteModal(null)}
           onRefreshOrganizations={onRefreshOrganizations}
         />

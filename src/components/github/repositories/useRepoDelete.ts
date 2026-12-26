@@ -41,18 +41,20 @@ export function useRepoDelete({
     });
   };
 
-  const requestDeleteAllDeletedRepos = (
-    deletedRepos: RepositoryEntity[],
-    scopeLabel: string
+  const requestDeleteReposByStatus = (
+    targetRepos: RepositoryEntity[],
+    scopeLabel: string,
+    targetStatus: 'DELETED' | 'FLAGGED'
   ) => {
-    if (deletedRepos.length === 0) return;
+    if (targetRepos.length === 0) return;
     setDeleteTarget({
       kind: 'bulk-repos',
-      repos: deletedRepos.map((repo) => ({
+      repos: targetRepos.map((repo) => ({
         id: repo.id,
         fullRepository: resolveRepositoryIdentity(repo, selectedOrgFilter).slug,
       })),
       scopeLabel,
+      targetStatus,
     });
   };
 
@@ -93,14 +95,16 @@ export function useRepoDelete({
           v1.deleteDeletedRepositories({
             org: selectedOrgFilter.trim() || undefined,
             repositoryIds: repoIds.length > 0 ? repoIds : undefined,
+            targetStatuses: [deleteTarget.targetStatus] as never,
           })
         );
         const deletedCount = res?.deletedReposCount ?? 0;
         const failedCount = res?.failedItems?.length ?? 0;
+        const statusLabel = deleteTarget.targetStatus === 'FLAGGED' ? 'bị gắn cờ' : 'đã bị xoá';
 
         notify({
           tone: failedCount > 0 ? 'info' : 'success',
-          title: `Đã xoá ${deletedCount} Repository đã bị xoá`,
+          title: `Đã xoá ${deletedCount} Repository ${statusLabel}`,
           description:
             failedCount > 0
               ? `Xoá thành công ${deletedCount} repository · ${failedCount} mục bỏ qua/lỗi.`
@@ -130,7 +134,7 @@ export function useRepoDelete({
     deleteTarget,
     deletingRepo,
     requestDeleteSingleRepo,
-    requestDeleteAllDeletedRepos,
+    requestDeleteReposByStatus,
     cancelDeleteRepo,
     confirmDeleteRepo,
   };

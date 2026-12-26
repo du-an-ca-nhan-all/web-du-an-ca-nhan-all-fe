@@ -3,6 +3,7 @@ import { Loader2, ShieldAlert, Trash2, X } from 'lucide-react';
 import { DeleteConfirmBody } from './DeleteConfirmBody';
 import {
   ExistenceStatusBadge,
+  isUnavailableOnGitHub,
   type ExistenceStatusValue,
 } from './existenceStatus';
 
@@ -23,11 +24,13 @@ export type DeleteConfirmTarget =
       kind: 'bulk-orgs';
       orgs: Array<{ org: string; repoCount: number }>;
       totalReposCount: number;
+      targetStatus: 'DELETED' | 'FLAGGED';
     }
   | {
       kind: 'bulk-repos';
       repos: Array<{ id?: number; fullRepository: string }>;
       scopeLabel: string;
+      targetStatus: 'DELETED' | 'FLAGGED';
     };
 
 interface DeleteConfirmModalProps {
@@ -56,7 +59,13 @@ export function DeleteConfirmModal({
 
   const isElevatedWarning =
     (target.kind === 'org' || target.kind === 'repo') &&
-    target.status !== 'DELETED';
+    !isUnavailableOnGitHub(target.status);
+
+  const bulkStatusText =
+    (target.kind === 'bulk-orgs' || target.kind === 'bulk-repos') &&
+    target.targetStatus === 'FLAGGED'
+      ? 'bị gắn cờ'
+      : 'đã bị xoá';
 
   const title =
     target.kind === 'org'
@@ -64,8 +73,8 @@ export function DeleteConfirmModal({
       : target.kind === 'repo'
         ? `Xoá Repository "${target.org}/${target.repoName}"`
         : target.kind === 'bulk-orgs'
-          ? `Xoá ${target.orgs.length} Organization đã bị xoá`
-          : `Xoá ${target.repos.length} Repository đã bị xoá`;
+          ? `Xoá ${target.orgs.length} Organization ${bulkStatusText}`
+          : `Xoá ${target.repos.length} Repository ${bulkStatusText}`;
 
   const confirmLabel =
     target.kind === 'org'
